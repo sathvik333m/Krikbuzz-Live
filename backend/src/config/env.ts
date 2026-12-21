@@ -18,6 +18,11 @@ const envSchema = z
       .enum(['true', 'false'])
       .optional()
       .transform((val) => (val === undefined ? undefined : val === 'true')),
+    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+    MODERATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(15_000).default(4000),
+    CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
+    CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(10_000),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {

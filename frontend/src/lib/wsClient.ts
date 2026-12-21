@@ -50,7 +50,26 @@ export interface LeaderboardUpdateEvent {
   settledOver: number;
 }
 
-export type MatchWsEvent = BallEvent | MatchStateEvent | LeaderboardUpdateEvent;
+export interface ChatMessageWsPayload {
+  id: string;
+  matchId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface ChatMessageEvent {
+  type: 'chat_message';
+  matchId: string;
+  message: ChatMessageWsPayload;
+}
+
+export type MatchWsEvent =
+  | BallEvent
+  | MatchStateEvent
+  | LeaderboardUpdateEvent
+  | ChatMessageEvent;
 
 export interface MatchWebSocketClientOptions {
   matchId: string;
@@ -60,6 +79,7 @@ export interface MatchWebSocketClientOptions {
   onBall?: (ball: BallEvent) => void;
   onMatchState?: (event: MatchStateEvent) => void;
   onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
+  onChatMessage?: (message: ChatMessageWsPayload) => void;
   onStatusChange?: (status: ConnectionStatus) => void;
   onError?: (error: Error) => void;
 }
@@ -83,6 +103,7 @@ export class MatchWebSocketClient {
   private readonly onBall?: (ball: BallEvent) => void;
   private readonly onMatchState?: (event: MatchStateEvent) => void;
   private readonly onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
+  private readonly onChatMessage?: (message: ChatMessageWsPayload) => void;
   private readonly onStatusChange?: (status: ConnectionStatus) => void;
   private readonly onError?: (error: Error) => void;
 
@@ -102,6 +123,7 @@ export class MatchWebSocketClient {
     this.onBall = options.onBall;
     this.onMatchState = options.onMatchState;
     this.onLeaderboardUpdate = options.onLeaderboardUpdate;
+    this.onChatMessage = options.onChatMessage;
     this.onStatusChange = options.onStatusChange;
     this.onError = options.onError;
   }
@@ -186,6 +208,11 @@ export class MatchWebSocketClient {
 
     if (parsed.type === 'leaderboard_update') {
       this.onLeaderboardUpdate?.(parsed);
+      return;
+    }
+
+    if (parsed.type === 'chat_message') {
+      this.onChatMessage?.(parsed.message);
     }
   };
 

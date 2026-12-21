@@ -49,10 +49,24 @@ export interface LeaderboardUpdateEventPayload {
   settledOver: number;
 }
 
+export interface ChatMessageEventPayload {
+  type: 'chat_message';
+  matchId: string;
+  message: {
+    id: string;
+    matchId: string;
+    userId: string;
+    userName: string;
+    text: string;
+    createdAt: string;
+  };
+}
+
 export type MatchDomainEvent =
   | BallEventPayload
   | MatchStateEventPayload
-  | LeaderboardUpdateEventPayload;
+  | LeaderboardUpdateEventPayload
+  | ChatMessageEventPayload;
 
 class MatchEventBus extends EventEmitter {
   public publish(event: MatchDomainEvent): void {

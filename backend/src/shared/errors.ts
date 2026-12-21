@@ -48,3 +48,15 @@ export class TooManyRequestsError extends AppError {
     super(429, 'RATE_LIMITED', message);
   }
 }
+
+export class UnprocessableEntityError extends AppError {
+  constructor(message = 'Content was rejected', code = 'CONTENT_REJECTED') {
+    super(422, code, message);
+  }
+}
+
+export class ServiceUnavailableError extends AppError {
+  constructor(message = 'Service is temporarily unavailable', code = 'SERVICE_UNAVAILABLE') {
+    super(503, code, message);
+  }
+}

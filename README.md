@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 7 complete (prediction engine with `"0-5"`, `"6-10"`, `"11+"` buckets, row-locked over locking, atomic settlement with 10/3/0 scoring, deterministic leaderboard, and live frontend Prediction & Leaderboard components). Fan chat and AI services will be added in upcoming phases.
+> **Current status:** Phase 8 complete (real-time fan chat at `POST /api/matches/:id/chat` & `GET /api/matches/:id/chat`, Redis-backed per-user rate limiting of 5 messages/10s, fail-closed Gemini moderation, and live frontend `ChatPanel` with deduplication). AI commentary and Ask the Match will be added in the next phase.
 
 ## Project Structure
 

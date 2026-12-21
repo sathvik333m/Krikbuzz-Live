@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './db/prisma.js';
+import { disconnectRedis } from './db/redis.js';
 import { demoSimulator } from './modules/simulator/simulator.service.js';
 import { MatchWebSocketHub } from './modules/realtime/ws-hub.js';
 
@@ -43,7 +44,7 @@ function shutdown(signal: NodeJS.Signals): void {
   void wsHub.close().finally(() => {
     server.close((err) => {
       clearTimeout(forceExitTimer);
-      void prisma.$disconnect().finally(() => {
+      void Promise.allSettled([prisma.$disconnect(), disconnectRedis()]).finally(() => {
         if (err) {
           logger.error('shutdown_error', { error: err.message });
           process.exit(1);

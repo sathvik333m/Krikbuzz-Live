@@ -19,6 +19,12 @@ import {
   getMyPredictions,
 } from '../predictions/predictions.controller.js';
 import { submitPredictionSchema } from '../predictions/predictions.schema.js';
+import { chatRateLimiter } from '../../middleware/rateLimit.js';
+import { createChat, listChat } from '../chat/chat.controller.js';
+import {
+  chatHistoryQuerySchema,
+  createChatMessageSchema,
+} from '../chat/chat.schema.js';
 
 export const matchesRouter = Router();
 
@@ -45,6 +51,18 @@ matchesRouter.get(
   '/:id/leaderboard',
   validate({ params: matchIdParamsSchema }),
   getMatchLeaderboard,
+);
+matchesRouter.get(
+  '/:id/chat',
+  validate({ params: matchIdParamsSchema, query: chatHistoryQuerySchema }),
+  listChat,
+);
+matchesRouter.post(
+  '/:id/chat',
+  requireAuth,
+  chatRateLimiter,
+  validate({ params: matchIdParamsSchema, body: createChatMessageSchema }),
+  createChat,
 );
 matchesRouter.post(
   '/:id/simulate',
