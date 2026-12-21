@@ -339,8 +339,15 @@ RETURNING next_seq;
 
 ## 6. Seed Data Strategy (`prisma/seed.ts`)
 
-Idempotent upsert seed creating:
-1. Default `ADMIN` user (credentials from env vars `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, never hardcoded production secrets).
-2. 4 teams (`IND`, `AUS`, `ENG`, `SA`) with 11 realistic players each.
-3. The always-running live match with literal `id = 'demo'`, `is_demo = true`, `sim_enabled = true`, `sim_interval_ms = 2500`, `status = 'LIVE'`, and initialized `innings` #1.
-4. 1–2 additional non-demo matches (`SCHEDULED` / `COMPLETED`) so the Home catalog feels authentic.
+Idempotent upsert seed (implemented in Phase 2 at [seed.ts](file:///a:/Backend_practice/Krikbuzz-Live/backend/prisma/seed.ts)) creating:
+1. Default `ADMIN` account (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`) and demo fan `USER` account (`SEED_FAN_EMAIL` / `SEED_FAN_PASSWORD`) hashed with `bcryptjs` (cost 10) — never committing real passwords.
+2. 4 teams (`IND`, `AUS`, `ENG`, `SA`) with 11 realistic players each (44 total).
+3. The always-running live match with literal `id = 'demo'`, `is_demo = true`, `sim_enabled = true`, `sim_interval_ms = 2500`, `status = 'LIVE'`, initialized `innings` #1, batting lineup rows, and opening bowler row.
+4. Secondary scheduled match (`eng-vs-sa-t20`) for match list UX in later phases.
+
+## 7. Implementation Status (Phase 2)
+
+- Prisma schema implemented at [schema.prisma](file:///a:/Backend_practice/Krikbuzz-Live/backend/prisma/schema.prisma).
+- Initial migration created and applied: `backend/prisma/migrations/20261221171548_init/migration.sql`.
+- Prisma singleton exported from [prisma.ts](file:///a:/Backend_practice/Krikbuzz-Live/backend/src/db/prisma.ts).
+- All database relationships, unique constraints, invalid FK rejections, duplicate predictions, per-match ball sequence uniqueness, ordered `since` queries, and seed idempotency are verified in [database.test.ts](file:///a:/Backend_practice/Krikbuzz-Live/backend/tests/database.test.ts).

@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 1 complete (project initialization, backend foundation, frontend design system, and responsive application shell). Match simulation, authentication, WebSockets, predictions, chat, and AI services will be added in Phases 2–5.
+> **Current status:** Phase 2 complete (PostgreSQL + Prisma schema, migrations, idempotent seed, and DB constraint integration tests). Auth endpoints, match engine, simulator, WebSockets, predictions, chat, and AI services will be added in Phases 3–5.
 
 ## Project Structure
 
@@ -50,7 +50,17 @@ npm --prefix backend install
 npm --prefix frontend install
 ```
 
-### 4. Run development servers
+### 4. Apply Prisma migrations and seed the database
+
+Ensure `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_FAN_EMAIL`, and `SEED_FAN_PASSWORD` are set in `backend/.env`:
+
+```powershell
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+```
+
+### 5. Run development servers
 
 In two separate terminals:
 
@@ -81,3 +91,8 @@ curl http://localhost:4000/api/health
 | `npm run build` | Build backend and frontend for production |
 | `npm run docker:up` | Start PostgreSQL & Redis containers |
 | `npm run docker:down` | Stop PostgreSQL & Redis containers |
+| `npm run db:generate` | Generate Prisma Client |
+| `npm run db:migrate` | Run Prisma migrations in dev mode |
+| `npm run db:deploy` | Apply pending Prisma migrations (production) |
+| `npm run db:seed` | Run idempotent database seed (`prisma/seed.ts`) |
+| `npm run db:studio` | Open Prisma Studio |
