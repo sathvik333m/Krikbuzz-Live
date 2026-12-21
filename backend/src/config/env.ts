@@ -13,6 +13,11 @@ const envSchema = z
     JWT_EXPIRES_IN: z.string().default('7d'),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+    DEMO_SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2500),
+    ENABLE_DEMO_SIMULATOR: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((val) => (val === undefined ? undefined : val === 'true')),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {

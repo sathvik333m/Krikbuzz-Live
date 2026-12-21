@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 3 complete (JWT + bcrypt authentication, Zod validation, rate limiting, and role-based authorization). Match engine, simulator, WebSockets, predictions, chat, and AI services will be added in upcoming phases.
+> **Current status:** Phase 5 complete (deterministic outcome generator, continuous `demo` match simulator, `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, `GET /api/matches/:id`, and admin-only `POST /api/matches/:id/simulate`). WebSockets, predictions, chat, and AI services will be added in upcoming phases.
 
 ## Project Structure
 

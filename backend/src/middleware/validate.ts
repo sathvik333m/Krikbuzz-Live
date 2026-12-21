@@ -9,6 +9,12 @@ interface ValidationSchemas {
   params?: ZodTypeAny;
 }
 
+declare module 'express-serve-static-core' {
+  interface Request {
+    validatedQuery?: Record<string, unknown>;
+  }
+}
+
 export function validate(schemas: ValidationSchemas) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
@@ -16,7 +22,9 @@ export function validate(schemas: ValidationSchemas) {
         req.params = schemas.params.parse(req.params);
       }
       if (schemas.query) {
-        req.query = schemas.query.parse(req.query);
+        const parsedQuery = schemas.query.parse(req.query) as Record<string, unknown>;
+        // Express 5 exposes req.query as a read-only getter, so store parsed query separately.
+        req.validatedQuery = parsedQuery;
       }
       if (schemas.body) {
         req.body = schemas.body.parse(req.body);

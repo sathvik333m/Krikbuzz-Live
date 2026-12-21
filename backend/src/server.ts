@@ -2,6 +2,8 @@ import http from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { prisma } from './db/prisma.js';
+import { demoSimulator } from './modules/simulator/simulator.service.js';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -11,6 +13,11 @@ server.listen(env.PORT, () => {
     port: env.PORT,
     env: env.NODE_ENV,
   });
+
+  const shouldStartSimulator = env.ENABLE_DEMO_SIMULATOR ?? env.NODE_ENV !== 'test';
+  if (shouldStartSimulator) {
+    demoSimulator.start();
+  }
 });
 
 let isShuttingDown = false;
@@ -22,6 +29,7 @@ function shutdown(signal: NodeJS.Signals): void {
   isShuttingDown = true;
 
   logger.info('shutdown_initiated', { signal });
+  demoSimulator.stop();
 
   const forceExitTimer = setTimeout(() => {
     logger.error('shutdown_timeout_forced_exit');
@@ -31,12 +39,14 @@ function shutdown(signal: NodeJS.Signals): void {
 
   server.close((err) => {
     clearTimeout(forceExitTimer);
-    if (err) {
-      logger.error('shutdown_error', { error: err.message });
-      process.exit(1);
-    }
-    logger.info('shutdown_complete');
-    process.exit(0);
+    void prisma.$disconnect().finally(() => {
+      if (err) {
+        logger.error('shutdown_error', { error: err.message });
+        process.exit(1);
+      }
+      logger.info('shutdown_complete');
+      process.exit(0);
+    });
   });
 }
 
