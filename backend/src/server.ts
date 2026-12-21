@@ -4,14 +4,17 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './db/prisma.js';
 import { demoSimulator } from './modules/simulator/simulator.service.js';
+import { MatchWebSocketHub } from './modules/realtime/ws-hub.js';
 
 const app = createApp();
 const server = http.createServer(app);
+const wsHub = new MatchWebSocketHub(server);
 
 server.listen(env.PORT, () => {
   logger.info('server_started', {
     port: env.PORT,
     env: env.NODE_ENV,
+    wsPath: '/ws',
   });
 
   const shouldStartSimulator = env.ENABLE_DEMO_SIMULATOR ?? env.NODE_ENV !== 'test';
@@ -37,15 +40,17 @@ function shutdown(signal: NodeJS.Signals): void {
   }, 10_000);
   forceExitTimer.unref();
 
-  server.close((err) => {
-    clearTimeout(forceExitTimer);
-    void prisma.$disconnect().finally(() => {
-      if (err) {
-        logger.error('shutdown_error', { error: err.message });
-        process.exit(1);
-      }
-      logger.info('shutdown_complete');
-      process.exit(0);
+  void wsHub.close().finally(() => {
+    server.close((err) => {
+      clearTimeout(forceExitTimer);
+      void prisma.$disconnect().finally(() => {
+        if (err) {
+          logger.error('shutdown_error', { error: err.message });
+          process.exit(1);
+        }
+        logger.info('shutdown_complete');
+        process.exit(0);
+      });
     });
   });
 }
