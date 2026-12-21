@@ -41,7 +41,18 @@ export interface MatchStateEventPayload {
   resultSummary: string | null;
 }
 
-export type MatchDomainEvent = BallEventPayload | MatchStateEventPayload;
+export interface LeaderboardUpdateEventPayload {
+  type: 'leaderboard_update';
+  matchId: string;
+  edition: number;
+  inningsNumber: 1 | 2;
+  settledOver: number;
+}
+
+export type MatchDomainEvent =
+  | BallEventPayload
+  | MatchStateEventPayload
+  | LeaderboardUpdateEventPayload;
 
 class MatchEventBus extends EventEmitter {
   public publish(event: MatchDomainEvent): void {

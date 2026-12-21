@@ -42,7 +42,15 @@ export interface MatchStateEvent {
   resultSummary: string | null;
 }
 
-export type MatchWsEvent = BallEvent | MatchStateEvent;
+export interface LeaderboardUpdateEvent {
+  type: 'leaderboard_update';
+  matchId: string;
+  edition: number;
+  inningsNumber: 1 | 2;
+  settledOver: number;
+}
+
+export type MatchWsEvent = BallEvent | MatchStateEvent | LeaderboardUpdateEvent;
 
 export interface MatchWebSocketClientOptions {
   matchId: string;
@@ -51,6 +59,7 @@ export interface MatchWebSocketClientOptions {
   maxReconnectDelayMs?: number;
   onBall?: (ball: BallEvent) => void;
   onMatchState?: (event: MatchStateEvent) => void;
+  onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
   onStatusChange?: (status: ConnectionStatus) => void;
   onError?: (error: Error) => void;
 }
@@ -73,6 +82,7 @@ export class MatchWebSocketClient {
   private readonly maxReconnectDelayMs: number;
   private readonly onBall?: (ball: BallEvent) => void;
   private readonly onMatchState?: (event: MatchStateEvent) => void;
+  private readonly onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
   private readonly onStatusChange?: (status: ConnectionStatus) => void;
   private readonly onError?: (error: Error) => void;
 
@@ -91,6 +101,7 @@ export class MatchWebSocketClient {
     this.maxReconnectDelayMs = options.maxReconnectDelayMs ?? 15_000;
     this.onBall = options.onBall;
     this.onMatchState = options.onMatchState;
+    this.onLeaderboardUpdate = options.onLeaderboardUpdate;
     this.onStatusChange = options.onStatusChange;
     this.onError = options.onError;
   }
@@ -170,6 +181,11 @@ export class MatchWebSocketClient {
 
     if (parsed.type === 'match_state') {
       this.onMatchState?.(parsed);
+      return;
+    }
+
+    if (parsed.type === 'leaderboard_update') {
+      this.onLeaderboardUpdate?.(parsed);
     }
   };
 

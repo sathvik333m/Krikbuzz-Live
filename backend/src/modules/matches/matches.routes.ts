@@ -13,6 +13,12 @@ import {
   getMatches,
   simulateMatch,
 } from './matches.controller.js';
+import {
+  createPrediction,
+  getMatchLeaderboard,
+  getMyPredictions,
+} from '../predictions/predictions.controller.js';
+import { submitPredictionSchema } from '../predictions/predictions.schema.js';
 
 export const matchesRouter = Router();
 
@@ -22,6 +28,23 @@ matchesRouter.get(
   '/:id/balls',
   validate({ params: matchIdParamsSchema, query: ballsQuerySchema }),
   getMatchBalls,
+);
+matchesRouter.post(
+  '/:id/predictions',
+  requireAuth,
+  validate({ params: matchIdParamsSchema, body: submitPredictionSchema }),
+  createPrediction,
+);
+matchesRouter.get(
+  '/:id/predictions/me',
+  requireAuth,
+  validate({ params: matchIdParamsSchema }),
+  getMyPredictions,
+);
+matchesRouter.get(
+  '/:id/leaderboard',
+  validate({ params: matchIdParamsSchema }),
+  getMatchLeaderboard,
 );
 matchesRouter.post(
   '/:id/simulate',

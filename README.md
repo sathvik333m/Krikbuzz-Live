@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 6 complete (native `ws` WebSocket hub at `/ws?matchId=<id>&since=<seq>` with race-safe subscribe-then-replay handoff, slow-client eviction, heartbeat, graceful shutdown, and reusable frontend `MatchWebSocketClient` / `useMatchSocket` hook). Predictions, chat, and AI services will be added in upcoming phases.
+> **Current status:** Phase 7 complete (prediction engine with `"0-5"`, `"6-10"`, `"11+"` buckets, row-locked over locking, atomic settlement with 10/3/0 scoring, deterministic leaderboard, and live frontend Prediction & Leaderboard components). Fan chat and AI services will be added in upcoming phases.
 
 ## Project Structure
 

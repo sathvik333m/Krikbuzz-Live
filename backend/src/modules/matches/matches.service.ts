@@ -32,8 +32,10 @@ import type {
 import { matchEventBus } from '../realtime/event-bus.js';
 import type {
   BallEventPayload,
+  LeaderboardUpdateEventPayload,
   MatchStateEventPayload,
 } from '../realtime/event-bus.js';
+import { settleOverPredictionsTx } from '../predictions/predictions.service.js';
 
 export interface MatchSummaryDto {
   id: string;
@@ -708,6 +710,7 @@ export async function recordDelivery(
   let txResult: {
     ball: BallEventPayload;
     stateEvent: MatchStateEventPayload | null;
+    leaderboardEvents: LeaderboardUpdateEventPayload[];
     matchStatus: MatchStatus;
     edition: number;
     events: TransitionEvent[];
@@ -1057,9 +1060,40 @@ export async function recordDelivery(
             }
           : null;
 
+      const leaderboardEvents: LeaderboardUpdateEventPayload[] = [];
+      const oversToSettle = new Set<number>();
+      for (const evt of applied.events) {
+        if (evt.type === 'OVER_COMPLETED') {
+          oversToSettle.add(evt.completedOver);
+        } else if (evt.type === 'INNINGS_COMPLETED') {
+          // Settle a partial final over if innings ended mid-over (e.g. all out or chase complete).
+          oversToSettle.add(d.overNumber);
+        }
+      }
+
+      for (const overNumber of oversToSettle) {
+        const settled = await settleOverPredictionsTx(tx, {
+          matchId: match.id,
+          edition: d.edition,
+          inningsId: activeInn.id,
+          inningsNumber: d.inningsNumber,
+          overNumber,
+        });
+        if (settled.settledCount > 0) {
+          leaderboardEvents.push({
+            type: 'leaderboard_update',
+            matchId: match.id,
+            edition: d.edition,
+            inningsNumber: d.inningsNumber,
+            settledOver: overNumber,
+          });
+        }
+      }
+
       return {
         ball: ballEvent,
         stateEvent,
+        leaderboardEvents,
         matchStatus: nextStatus,
         edition: d.edition,
         events: applied.events,
@@ -1076,6 +1110,9 @@ export async function recordDelivery(
   matchEventBus.publish(txResult.ball);
   if (txResult.stateEvent) {
     matchEventBus.publish(txResult.stateEvent);
+  }
+  for (const lbEvent of txResult.leaderboardEvents) {
+    matchEventBus.publish(lbEvent);
   }
 
   return {
