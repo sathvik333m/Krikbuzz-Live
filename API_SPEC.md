@@ -40,22 +40,14 @@
 
 #### `GET /api/health`
 - **Auth:** Public
-- **Purpose:** Liveness & dependency readiness check (PostgreSQL + Redis + demo simulator status).
+- **Purpose:** Liveness health check.
 - **Responses:**
   - `200 OK`:
     ```json
     {
-      "status": "ok",
-      "uptimeSeconds": 1245,
-      "services": {
-        "database": "up",
-        "redis": "up",
-        "simulator": "running"
-      },
-      "timestamp": "2026-12-21T16:45:00.000Z"
+      "status": "ok"
     }
     ```
-  - `503 Service Unavailable`: returned when PostgreSQL is unreachable.
 
 ---
 

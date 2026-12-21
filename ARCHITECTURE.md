@@ -397,32 +397,34 @@ Questions outside the match context (e.g., weather outside the venue data, futur
 
 ### Color Tokens (`src/styles/tokens.css`)
 
-#### Dark Theme (Default — Broadcast Night Mode)
-| Token | Hex | Usage |
-| --- | --- | --- |
-| `--bg-canvas` | `#0B0F14` | Page background |
-| `--bg-surface` | `#121821` | Scoreboard & primary cards |
-| `--bg-elevated` | `#192230` | Active tabs, popovers, inputs |
-| `--border-subtle` | `#243041` | Card & list dividers |
-| `--text-primary` | `#F1F5F9` | Scores, headings, primary copy |
-| `--text-secondary` | `#94A3B8` | Metadata, labels, timestamps |
-| `--accent-primary` | `#10B981` | Live indicator, primary CTA, pitch green accent |
-| `--ball-four` | `#3B82F6` | Boundary 4 badge |
-| `--ball-six` | `#8B5CF6` | Boundary 6 badge |
-| `--ball-wicket` | `#EF4444` | Wicket badge & live pulse alert |
-| `--ball-extra` | `#F59E0B` | Wide / No-ball / Bye / Leg-bye badge |
+> Updated in Phase 1 to match the editorial sports aesthetic: deep charcoal / warm neutral surfaces with a restrained cricket-leather crimson/orange accent.
 
-#### Light Theme (Daylight Match Mode)
+#### Dark Theme (Default — Charcoal Editorial Mode)
 | Token | Hex | Usage |
 | --- | --- | --- |
-| `--bg-canvas` | `#F6F8FA` | Page background |
+| `--bg-canvas` | `#101113` | Page background |
+| `--bg-surface` | `#17191D` | Scoreboard & primary cards |
+| `--bg-elevated` | `#202329` | Active tabs, popovers, inputs |
+| `--border-subtle` | `#2A2D34` | Card & list dividers |
+| `--text-primary` | `#F4F1EC` | Scores, headings, primary copy |
+| `--text-secondary` | `#A8A49C` | Metadata, labels, timestamps |
+| `--accent-primary` | `#E05232` | Live indicator, primary CTA, cricket-leather accent |
+| `--ball-four` | `#3B82C4` | Boundary 4 badge |
+| `--ball-six` | `#E07B39` | Boundary 6 badge |
+| `--ball-wicket` | `#D9383A` | Wicket badge & live alert |
+| `--ball-extra` | `#C9972C` | Wide / No-ball / Bye / Leg-bye badge |
+
+#### Light Theme (Warm Pavilion Mode)
+| Token | Hex | Usage |
+| --- | --- | --- |
+| `--bg-canvas` | `#F5F2EC` | Page background |
 | `--bg-surface` | `#FFFFFF` | Scoreboard & primary cards |
-| `--bg-elevated` | `#EEF2F6` | Active tabs, inputs |
-| `--border-subtle` | `#DCE3EC` | Hairline borders |
-| `--text-primary` | `#0F172A` | Primary text & scores |
-| `--text-secondary` | `#475569` | Secondary labels |
-| `--accent-primary` | `#059669` | Primary CTA & live status |
-| Ball semantic colors | Slightly darkened for AA contrast on white | `4`: `#2563EB`, `6`: `#7C3AED`, `W`: `#DC2626`, `Extra`: `#D97706` |
+| `--bg-elevated` | `#ECE8E0` | Active tabs, inputs |
+| `--border-subtle` | `#E0DAD0` | Hairline borders |
+| `--text-primary` | `#181715` | Primary text & scores |
+| `--text-secondary` | `#59554E` | Secondary labels |
+| `--accent-primary` | `#C93D1F` | Primary CTA & live status |
+| Ball semantic colors | Slightly deepened for AA contrast on white | `4`: `#2563A6`, `6`: `#C45D1E`, `W`: `#BE2628`, `Extra`: `#9C6B0E` |
 
 ### Typography
 

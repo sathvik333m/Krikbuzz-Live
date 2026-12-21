@@ -1,0 +1,83 @@
+# Krikbuzz Live
+
+Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
+
+> **Current status:** Phase 1 complete (project initialization, backend foundation, frontend design system, and responsive application shell). Match simulation, authentication, WebSockets, predictions, chat, and AI services will be added in Phases 2–5.
+
+## Project Structure
+
+```text
+Krikbuzz-Live/
+├── backend/              # Node.js + Express + TypeScript modular monolith
+├── frontend/             # React + Vite + TypeScript + Tailwind CSS
+├── docker-compose.yml    # Local PostgreSQL 16 & Redis 7
+├── .env.example          # Environment variable template
+├── ARCHITECTURE.md       # System architecture blueprint
+├── API_SPEC.md           # REST & WebSocket API contract
+├── DATABASE_DESIGN.md    # Relational PostgreSQL schema design
+├── DEVELOPMENT_PLAN.md   # Phase-wise implementation roadmap
+└── REQUIREMENTS_TRACEABILITY.md
+```
+
+## Prerequisites
+
+- **Node.js** `>= 20`
+- **npm** `>= 10`
+- **Docker** (with Docker Compose) for PostgreSQL and Redis
+
+## Quick Start
+
+### 1. Configure environment variables
+
+Copy `.env.example` to `.env` (and optionally `backend/.env` and `frontend/.env`):
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item .env.example backend\.env
+```
+
+### 2. Start PostgreSQL and Redis
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+### 3. Install dependencies
+
+```powershell
+npm --prefix backend install
+npm --prefix frontend install
+```
+
+### 4. Run development servers
+
+In two separate terminals:
+
+```powershell
+# Terminal 1 — Backend (http://localhost:4000)
+npm run dev:backend
+
+# Terminal 2 — Frontend (http://localhost:5173)
+npm run dev:frontend
+```
+
+Verify the backend health endpoint:
+
+```powershell
+curl http://localhost:4000/api/health
+# Expected: {"status":"ok"}
+```
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev:backend` | Start backend in watch mode (`tsx watch`) |
+| `npm run dev:frontend` | Start Vite dev server |
+| `npm run typecheck` | Run TypeScript checks for backend and frontend |
+| `npm run lint` | Run ESLint for backend and frontend |
+| `npm run test` | Run backend Vitest tests |
+| `npm run build` | Build backend and frontend for production |
+| `npm run docker:up` | Start PostgreSQL & Redis containers |
+| `npm run docker:down` | Stop PostgreSQL & Redis containers |
