@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 2 complete (PostgreSQL + Prisma schema, migrations, idempotent seed, and DB constraint integration tests). Auth endpoints, match engine, simulator, WebSockets, predictions, chat, and AI services will be added in Phases 3–5.
+> **Current status:** Phase 3 complete (JWT + bcrypt authentication, Zod validation, rate limiting, and role-based authorization). Match engine, simulator, WebSockets, predictions, chat, and AI services will be added in upcoming phases.
 
 ## Project Structure
 
@@ -78,6 +78,17 @@ Verify the backend health endpoint:
 curl http://localhost:4000/api/health
 # Expected: {"status":"ok"}
 ```
+
+## Demo Test Accounts (Seeded via Environment Variables)
+
+The database seed (`prisma/seed.ts`) creates two accounts using credentials read strictly from your local `backend/.env` (never commit real or production passwords):
+
+| Role | Email Variable | Password Variable | Permissions |
+| --- | --- | --- | --- |
+| `ADMIN` | `SEED_ADMIN_EMAIL` | `SEED_ADMIN_PASSWORD` | All fan features + admin-only actions (e.g. manual simulation in upcoming phase) |
+| `USER` (Fan) | `SEED_FAN_EMAIL` | `SEED_FAN_PASSWORD` | Standard fan access (predictions, chat, viewing matches) |
+
+Public signup (`POST /api/auth/signup`) always creates a `USER` account and ignores any client-supplied `role` field.
 
 ## Available Scripts
 
