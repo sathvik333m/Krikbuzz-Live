@@ -32,7 +32,7 @@ export function AppShell() {
   const authMutation = useMutation({
     mutationFn: () => apiRequest<{ token: string; user: { id: string; email: string; name: string; role: 'USER' | 'ADMIN' } }>(
       isSignup ? '/api/auth/signup' : '/api/auth/login',
-      { method: 'POST', body: isSignup ? { email, password, name } : { email, password } },
+      { method: 'POST', body: isSignup ? { email: email.trim(), password, name: name.trim() } : { email: email.trim(), password } },
     ),
     onSuccess: (result) => {
       setSession(result.token, result.user);
@@ -40,8 +40,22 @@ export function AppShell() {
       setPassword('');
       pushToast({ variant: 'success', title: isSignup ? 'Account created' : 'Welcome back', description: `Signed in as ${result.user.name}.` });
     },
-    onError: (error) => pushToast({ variant: 'error', title: 'Could not sign in', description: error instanceof ApiError ? error.message : 'Please try again.' }),
+    onError: (error) => pushToast({ variant: 'error', title: isSignup ? 'Could not create account' : 'Could not sign in', description: error instanceof ApiError ? error.message : 'Please try again.' }),
   });
+
+  const authErrorMessage = (() => {
+    const error = authMutation.error;
+    if (!(error instanceof ApiError)) return error ? 'Please check the form and try again.' : null;
+    if (Array.isArray(error.details)) {
+      const issues = error.details.flatMap((issue) => {
+        if (!issue || typeof issue !== 'object' || !('message' in issue)) return [];
+        const path = 'path' in issue && typeof issue.path === 'string' ? `${issue.path}: ` : '';
+        return [`${path}${String(issue.message)}`];
+      });
+      if (issues.length) return issues.join(' ');
+    }
+    return error.message;
+  })();
 
   const submitAuth = (event: FormEvent) => { event.preventDefault(); authMutation.mutate(); };
 
@@ -145,7 +159,13 @@ export function AppShell() {
       {authOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setAuthOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="auth-title" className="w-full max-w-md border border-border-subtle bg-surface p-5 shadow-modal sm:p-6">
           <div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-brand">Krikbuzz Live</p><h2 id="auth-title" className="mt-1 font-display text-2xl font-bold">{isSignup ? 'Create your account' : 'Sign in to the stands'}</h2></div><button type="button" aria-label="Close sign in" onClick={() => setAuthOpen(false)} className="grid h-9 w-9 place-items-center border border-border-subtle text-ink-secondary"><X className="h-4 w-4"/></button></div>
-          <form onSubmit={submitAuth} className="space-y-3">{isSignup && <label className="block text-xs font-semibold text-ink-secondary">Name<input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label>}<label className="block text-xs font-semibold text-ink-secondary">Email<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label><label className="block text-xs font-semibold text-ink-secondary">Password<input required minLength={8} type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label><button disabled={authMutation.isPending} className="mt-2 h-11 w-full bg-brand text-sm font-bold text-white disabled:opacity-60">{authMutation.isPending ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}</button></form>
+          <form onSubmit={submitAuth} className="space-y-3">
+            {isSignup && <label className="block text-xs font-semibold text-ink-secondary">Name<input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label>}
+            <label className="block text-xs font-semibold text-ink-secondary">Email<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label>
+            <label className="block text-xs font-semibold text-ink-secondary">Password<input required minLength={isSignup ? 8 : 1} maxLength={128} pattern={isSignup ? '(?=.*[A-Za-z])(?=.*[0-9]).{8,128}' : undefined} title={isSignup ? 'Use 8–128 characters with at least one letter and one number.' : undefined} type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label>
+            {authErrorMessage && <p role="alert" className="border border-status-error/30 bg-status-error/10 px-3 py-2 text-xs leading-relaxed text-status-error">{authErrorMessage}</p>}
+            <button disabled={authMutation.isPending} className="mt-2 h-11 w-full bg-brand text-sm font-bold text-white disabled:opacity-60">{authMutation.isPending ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}</button>
+          </form>
           <p className="mt-4 text-center text-xs text-ink-secondary">{isSignup ? 'Already have an account?' : 'New to Krikbuzz?'} <button type="button" onClick={() => { setIsSignup((value) => !value); authMutation.reset(); }} className="font-semibold text-brand underline underline-offset-2">{isSignup ? 'Sign in' : 'Create an account'}</button></p>
         </section>
       </div>}
