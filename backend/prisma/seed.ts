@@ -9,7 +9,8 @@ interface SeedPlayer {
   role: PlayerRole;
   battingStyle: string;
   bowlingStyle?: string;
-  jerseyNumber: number;
+  jerseyNumber?: number;
+  bowlingOrder?: number;
 }
 
 interface SeedTeam {
@@ -27,16 +28,16 @@ const TEAMS: SeedTeam[] = [
     shortName: 'IND',
     primaryColor: '#2563EB',
     players: [
-      { name: 'Rohit Sharma', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 45 },
-      { name: 'Yashasvi Jaiswal', role: PlayerRole.BATTER, battingStyle: 'LHB', jerseyNumber: 64 },
-      { name: 'Virat Kohli', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 18 },
-      { name: 'Suryakumar Yadav', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 63 },
-      { name: 'Rishabh Pant', role: PlayerRole.WICKET_KEEPER, battingStyle: 'LHB', jerseyNumber: 17 },
-      { name: 'Hardik Pandya', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'RFM', jerseyNumber: 33 },
-      { name: 'Ravindra Jadeja', role: PlayerRole.ALL_ROUNDER, battingStyle: 'LHB', bowlingStyle: 'SLA', jerseyNumber: 8 },
+      { name: 'Sanju Samson', role: PlayerRole.WICKET_KEEPER, battingStyle: 'RHB', jerseyNumber: 9 },
+      { name: 'Abhishek Sharma', role: PlayerRole.BATTER, battingStyle: 'LHB', jerseyNumber: 4 },
+      { name: 'Ishan Kishan', role: PlayerRole.WICKET_KEEPER, battingStyle: 'LHB', jerseyNumber: 32 },
+      { name: 'Shreyas Iyer', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 41 },
+      { name: 'Tilak Varma', role: PlayerRole.BATTER, battingStyle: 'LHB', jerseyNumber: 72 },
+      { name: 'Shivam Dube', role: PlayerRole.ALL_ROUNDER, battingStyle: 'LHB', bowlingStyle: 'RM', jerseyNumber: 25 },
+      { name: 'Naman Dhir', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'RM', jerseyNumber: 18 },
       { name: 'Axar Patel', role: PlayerRole.ALL_ROUNDER, battingStyle: 'LHB', bowlingStyle: 'SLA', jerseyNumber: 20 },
-      { name: 'Kuldeep Yadav', role: PlayerRole.BOWLER, battingStyle: 'LHB', bowlingStyle: 'LBG', jerseyNumber: 23 },
-      { name: 'Jasprit Bumrah', role: PlayerRole.BOWLER, battingStyle: 'RHB', bowlingStyle: 'RF', jerseyNumber: 93 },
+      { name: 'Bhuvneshwar Kumar', role: PlayerRole.BOWLER, battingStyle: 'RHB', bowlingStyle: 'RFM', jerseyNumber: 15 },
+      { name: 'Prince Yadav', role: PlayerRole.BOWLER, battingStyle: 'RHB', bowlingStyle: 'RF', jerseyNumber: 48 },
       { name: 'Arshdeep Singh', role: PlayerRole.BOWLER, battingStyle: 'LHB', bowlingStyle: 'LF', jerseyNumber: 2 },
     ],
   },
@@ -46,17 +47,17 @@ const TEAMS: SeedTeam[] = [
     shortName: 'AUS',
     primaryColor: '#D4A017',
     players: [
-      { name: 'Travis Head', role: PlayerRole.BATTER, battingStyle: 'LHB', bowlingStyle: 'OB', jerseyNumber: 62 },
+      { name: 'Jake Fraser-McGurk', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 21 },
+      { name: 'Sam Harper', role: PlayerRole.WICKET_KEEPER, battingStyle: 'RHB', jerseyNumber: 6 },
       { name: 'Mitchell Marsh', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'RFM', jerseyNumber: 8 },
-      { name: 'David Warner', role: PlayerRole.BATTER, battingStyle: 'LHB', jerseyNumber: 31 },
-      { name: 'Glenn Maxwell', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'OB', jerseyNumber: 32 },
-      { name: 'Marcus Stoinis', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'RM', jerseyNumber: 17 },
+      { name: 'Nikhil Chaudhary', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'LB', jerseyNumber: 23 },
       { name: 'Tim David', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 85 },
-      { name: 'Matthew Wade', role: PlayerRole.WICKET_KEEPER, battingStyle: 'LHB', jerseyNumber: 13 },
-      { name: 'Pat Cummins', role: PlayerRole.BOWLER, battingStyle: 'RHB', bowlingStyle: 'RF', jerseyNumber: 30 },
-      { name: 'Mitchell Starc', role: PlayerRole.BOWLER, battingStyle: 'LHB', bowlingStyle: 'LF', jerseyNumber: 56 },
+      { name: 'Lachlan Shaw', role: PlayerRole.BATTER, battingStyle: 'RHB', jerseyNumber: 19 },
+      { name: 'Jack Edwards', role: PlayerRole.ALL_ROUNDER, battingStyle: 'RHB', bowlingStyle: 'RFM', jerseyNumber: 24 },
+      { name: 'Joel Davies', role: PlayerRole.ALL_ROUNDER, battingStyle: 'LHB', bowlingStyle: 'SLA', jerseyNumber: 19 },
+      { name: 'Ben Dwarshuis', role: PlayerRole.BOWLER, battingStyle: 'LHB', bowlingStyle: 'LFM', jerseyNumber: 70 },
       { name: 'Adam Zampa', role: PlayerRole.BOWLER, battingStyle: 'RHB', bowlingStyle: 'LB', jerseyNumber: 88 },
-      { name: 'Josh Hazlewood', role: PlayerRole.BOWLER, battingStyle: 'LHB', bowlingStyle: 'RFM', jerseyNumber: 38 },
+      { name: 'Riley Meredith', role: PlayerRole.BOWLER, battingStyle: 'RHB', bowlingStyle: 'RF', jerseyNumber: 22 },
     ],
   },
   {
@@ -98,6 +99,16 @@ const TEAMS: SeedTeam[] = [
     ],
   },
 ];
+
+const BOWLING_ORDER: Record<string, string[]> = {
+  IND: ['Bhuvneshwar Kumar', 'Axar Patel', 'Shivam Dube', 'Prince Yadav', 'Arshdeep Singh'],
+  AUS: ['Riley Meredith', 'Ben Dwarshuis', 'Adam Zampa', 'Joel Davies', 'Jack Edwards', 'Nikhil Chaudhary'],
+};
+
+function getBowlingOrder(teamCode: string, playerName: string): number | null {
+  const index = BOWLING_ORDER[teamCode]?.indexOf(playerName) ?? -1;
+  return index < 0 ? null : index + 1;
+}
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -173,6 +184,8 @@ async function seedTeamsAndPlayers(): Promise<Map<string, { id: string; playerId
         update: {
           name: playerData.name,
           role: playerData.role,
+          battingOrder: teamData.players.indexOf(playerData) + 1,
+          bowlingOrder: getBowlingOrder(teamData.code, playerData.name),
           battingStyle: playerData.battingStyle,
           bowlingStyle: playerData.bowlingStyle ?? null,
           jerseyNumber: playerData.jerseyNumber,
@@ -182,6 +195,8 @@ async function seedTeamsAndPlayers(): Promise<Map<string, { id: string; playerId
           teamId: team.id,
           name: playerData.name,
           role: playerData.role,
+          battingOrder: teamData.players.indexOf(playerData) + 1,
+          bowlingOrder: getBowlingOrder(teamData.code, playerData.name),
           battingStyle: playerData.battingStyle,
           bowlingStyle: playerData.bowlingStyle ?? null,
           jerseyNumber: playerData.jerseyNumber,
@@ -212,7 +227,7 @@ async function seedDemoMatch(teamMap: Map<string, { id: string; playerIds: strin
     update: {},
     create: {
       id: 'demo',
-      title: 'India vs Australia — Live T20',
+      title: 'India vs Australia — T20 Simulation',
       venue: 'Wankhede Stadium, Mumbai',
       teamAId: ind.id,
       teamBId: aus.id,
@@ -231,7 +246,9 @@ async function seedDemoMatch(teamMap: Map<string, { id: string; playerIds: strin
 
   const strikerId = ind.playerIds[0]!;
   const nonStrikerId = ind.playerIds[1]!;
-  const openingBowlerId = aus.playerIds[8]!;
+  const ausLineup = TEAMS.find((team) => team.code === 'AUS')!;
+  const openingBowlerIndex = ausLineup.players.findIndex((player) => getBowlingOrder('AUS', player.name) === 1);
+  const openingBowlerId = aus.playerIds[openingBowlerIndex]!;
 
   const innings1 = await prisma.innings.upsert({
     where: {
@@ -313,6 +330,10 @@ async function seedDemoMatch(teamMap: Map<string, { id: string; playerIds: strin
 async function main(): Promise<void> {
   await seedUsers();
   const teamMap = await seedTeamsAndPlayers();
+  if (process.argv.includes('--reset-demo')) {
+    await prisma.match.deleteMany({ where: { id: 'demo' } });
+    console.log('Reset the demo match score, delivery history, predictions, and chat.');
+  }
   await seedDemoMatch(teamMap);
 }
 

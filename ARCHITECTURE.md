@@ -218,6 +218,7 @@ Supported dismissals: `BOWLED`, `CAUGHT`, `LBW`, `RUN_OUT`, `STUMPED`, `HIT_WICK
 
 ### 4.4 Strike Rotation & Bowler Rotation
 
+- Demo player records carry explicit batting and bowling order. Innings setup uses the selected XI's batting order and a separate bowling rotation of eligible bowlers/all-rounders; players with no bowling slot cannot be selected to bowl. This keeps player identity/role decisions out of database row or player-ID ordering.
 - Odd total runs completed between the wickets (`batterRuns + runExtra` where `runExtra` excludes the automatic 1-run penalty for wide/no-ball) swaps striker and non-striker.
 - At the end of every over (`isLegal && legalBalls % 6 === 0`), striker and non-striker swap again, and a new bowler (different from the bowler who just bowled the over) is assigned.
 - If both happen on the last ball of an over (e.g. 1 run off ball 6), the two swaps cancel out and the same batter faces ball 1 of the next over.

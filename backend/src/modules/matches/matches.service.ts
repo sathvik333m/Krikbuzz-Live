@@ -468,16 +468,32 @@ export async function getMatchBallsSince(
   };
 }
 
-function buildBowlingLineup(
-  players: Array<{ id: string; role: PlayerRole }>,
-): string[] {
+interface LineupPlayer {
+  id: string;
+  name: string;
+  role: PlayerRole;
+  battingOrder: number;
+  bowlingOrder: number | null;
+}
+
+function buildBattingLineup(players: LineupPlayer[]): string[] {
+  const configured = players.filter((player) => player.battingOrder < 99);
+  const lineup = configured.length >= 2 ? configured : [...players].sort((a, b) => {
+    const roleOrder = (role: PlayerRole) => role === PlayerRole.BATTER || role === PlayerRole.WICKET_KEEPER ? 0 : role === PlayerRole.ALL_ROUNDER ? 1 : 2;
+    return roleOrder(a.role) - roleOrder(b.role) || a.name.localeCompare(b.name);
+  });
+  return lineup.sort((a, b) => a.battingOrder - b.battingOrder).map((player) => player.id);
+}
+
+function buildBowlingLineup(players: LineupPlayer[]): string[] {
   const preferred = players.filter(
     (p) => p.role === PlayerRole.BOWLER || p.role === PlayerRole.ALL_ROUNDER,
   );
-  if (preferred.length >= 2) {
-    return preferred.map((p) => p.id);
+  const configured = preferred.filter((player) => player.bowlingOrder !== null);
+  if (configured.length >= 2) {
+    return configured.sort((a, b) => a.bowlingOrder! - b.bowlingOrder!).map((player) => player.id);
   }
-  return players.map((p) => p.id);
+  return preferred.sort((a, b) => a.battingOrder - b.battingOrder || a.name.localeCompare(b.name)).map((p) => p.id);
 }
 
 /**
@@ -548,11 +564,11 @@ export async function advanceMatchLifecycle(
       const bowlingPlayers =
         bowlingTeamId === match.teamAId ? match.teamA.players : match.teamB.players;
 
-      const sortedBatters = [...battingPlayers].sort((a, b) => a.id.localeCompare(b.id));
+      const battingLineup = buildBattingLineup(battingPlayers);
       const bowlingLineup = buildBowlingLineup(bowlingPlayers);
 
-      const strikerId = sortedBatters[0]?.id;
-      const nonStrikerId = sortedBatters[1]?.id;
+      const strikerId = battingLineup[0];
+      const nonStrikerId = battingLineup[1];
       const openingBowlerId = bowlingLineup[0];
       if (!strikerId || !nonStrikerId || !openingBowlerId) {
         return null;
@@ -574,10 +590,10 @@ export async function advanceMatchLifecycle(
       });
 
       await tx.battingStats.createMany({
-        data: sortedBatters.map((player, idx) => ({
+        data: battingLineup.map((playerId, idx) => ({
           matchId: match.id,
           inningsId: inn2.id,
-          playerId: player.id,
+          playerId,
           battingOrder: idx + 1,
         })),
       });
@@ -621,11 +637,11 @@ export async function advanceMatchLifecycle(
       const bowlingPlayers =
         bowlingTeamId === match.teamAId ? match.teamA.players : match.teamB.players;
 
-      const sortedBatters = [...battingPlayers].sort((a, b) => a.id.localeCompare(b.id));
+      const battingLineup = buildBattingLineup(battingPlayers);
       const bowlingLineup = buildBowlingLineup(bowlingPlayers);
 
-      const strikerId = sortedBatters[0]?.id;
-      const nonStrikerId = sortedBatters[1]?.id;
+      const strikerId = battingLineup[0];
+      const nonStrikerId = battingLineup[1];
       const openingBowlerId = bowlingLineup[0];
       if (!strikerId || !nonStrikerId || !openingBowlerId) {
         return null;
@@ -648,10 +664,10 @@ export async function advanceMatchLifecycle(
       });
 
       await tx.battingStats.createMany({
-        data: sortedBatters.map((player, idx) => ({
+        data: battingLineup.map((playerId, idx) => ({
           matchId: match.id,
           inningsId: newInn1.id,
-          playerId: player.id,
+          playerId,
           battingOrder: idx + 1,
         })),
       });
@@ -767,9 +783,13 @@ export async function recordDelivery(
         activeInn.bowlingTeamId === match.teamAId
           ? match.teamA.players
           : match.teamB.players;
+      const battingTeamPlayers =
+        activeInn.battingTeamId === match.teamAId
+          ? match.teamA.players
+          : match.teamB.players;
 
       const bowlingLineup = buildBowlingLineup(bowlingTeamPlayers);
-      const battingLineup = activeInn.battingStats.map((bs) => bs.playerId);
+      const battingLineup = buildBattingLineup(battingTeamPlayers);
 
       const batterStatsMap: Record<string, BatterStats> = {};
       for (const bs of activeInn.battingStats) {

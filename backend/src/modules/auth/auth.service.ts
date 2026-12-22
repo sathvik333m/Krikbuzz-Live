@@ -5,7 +5,7 @@ import { env } from '../../config/env.js';
 import { prisma } from '../../db/prisma.js';
 import { ConflictError, UnauthorizedError } from '../../shared/errors.js';
 import type { AuthTokenPayload } from '../../middleware/auth.js';
-import type { LoginInput, SignupInput } from './auth.schema.js';
+import type { ChangePasswordInput, LoginInput, SignupInput } from './auth.schema.js';
 
 const BCRYPT_SALT_ROUNDS = 10;
 
@@ -110,4 +110,15 @@ export async function loginUser(input: LoginInput): Promise<AuthResult> {
 
   const token = signAccessToken(user);
   return { token, user };
+}
+
+export async function changeUserPassword(userId: string, input: ChangePasswordInput): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  if (!user) throw new UnauthorizedError('Account not found', 'INVALID_CREDENTIALS');
+
+  const passwordMatches = await bcrypt.compare(input.currentPassword, user.passwordHash);
+  if (!passwordMatches) throw new UnauthorizedError('Current password is incorrect', 'INVALID_CREDENTIALS');
+
+  const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_SALT_ROUNDS);
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
 }

@@ -105,6 +105,12 @@
     ```
   - `401 Unauthorized` — Invalid email or password (generic message to prevent account enumeration).
 
+#### `POST /api/auth/change-password`
+- **Auth:** Required (`Authorization: Bearer <jwt>`; rate-limited)
+- **Request Body:** `{ "currentPassword": "old-password", "newPassword": "new-password" }`
+- The new password must be 8–128 characters and differ from the current password. The backend verifies the current password and stores only a bcrypt hash.
+- **Responses:** `200 OK` with `{ "message": "Password changed successfully" }`; `400 Bad Request` for invalid input; `401 Unauthorized` for a missing/invalid token or incorrect current password; `429 Too Many Requests` when rate-limited.
+
 ---
 
 ### 2.3 Matches & Deliveries

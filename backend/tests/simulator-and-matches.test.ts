@@ -108,11 +108,11 @@ describe('Match API, Demo Simulator & Admin Simulation', () => {
 
     const ind = await prisma.team.findUniqueOrThrow({
       where: { code: 'IND' },
-      include: { players: { orderBy: { id: 'asc' } } },
+      include: { players: { orderBy: { battingOrder: 'asc' } } },
     });
     const aus = await prisma.team.findUniqueOrThrow({
       where: { code: 'AUS' },
-      include: { players: { orderBy: { id: 'asc' } } },
+      include: { players: { orderBy: { bowlingOrder: 'asc' } } },
     });
 
     const passwordHash = await bcrypt.hash('Phase5Pass123!', 10);
@@ -162,12 +162,12 @@ describe('Match API, Demo Simulator & Admin Simulation', () => {
         status: InningsStatus.ACTIVE,
         currentStrikerId: ind.players[0]!.id,
         currentNonStrikerId: ind.players[1]!.id,
-        currentBowlerId: aus.players[8]!.id,
+        currentBowlerId: aus.players.find((player) => player.bowlingOrder === 1)!.id,
       },
     });
 
     await prisma.battingStats.createMany({
-      data: ind.players.map((p, idx) => ({
+      data: ind.players.filter((player) => player.battingOrder < 99).map((p, idx) => ({
         matchId: match.id,
         inningsId: inn1.id,
         playerId: p.id,
@@ -179,7 +179,7 @@ describe('Match API, Demo Simulator & Admin Simulation', () => {
       data: {
         matchId: match.id,
         inningsId: inn1.id,
-        playerId: aus.players[8]!.id,
+        playerId: aus.players.find((player) => player.bowlingOrder === 1)!.id,
       },
     });
   });
@@ -347,6 +347,13 @@ describe('Match API, Demo Simulator & Admin Simulation', () => {
     const inn2Event = await advanceMatchLifecycle(TEST_MATCH_ID);
     expect(inn2Event?.status).toBe('LIVE');
     expect(inn2Event?.currentInningsNumber).toBe(2);
+    const secondInnings = await prisma.innings.findUniqueOrThrow({
+      where: { matchId_edition_inningsNumber: { matchId: TEST_MATCH_ID, edition: 1, inningsNumber: 2 } },
+      include: { currentStriker: true, currentNonStriker: true, currentBowler: true },
+    });
+    expect(secondInnings.currentStriker?.name).toBe('Jake Fraser-McGurk');
+    expect(secondInnings.currentNonStriker?.name).toBe('Sam Harper');
+    expect(secondInnings.currentBowler?.name).toBe('Bhuvneshwar Kumar');
 
     // Chase target quickly with sixes
     const sixesNeeded = Math.ceil(target / 6);
@@ -368,6 +375,13 @@ describe('Match API, Demo Simulator & Admin Simulation', () => {
     const ed2Match = await prisma.match.findUniqueOrThrow({ where: { id: TEST_MATCH_ID } });
     expect(ed2Match.edition).toBe(2);
     expect(ed2Match.nextSeq).toBe(seqAtCompletion);
+    const nextFirstInnings = await prisma.innings.findUniqueOrThrow({
+      where: { matchId_edition_inningsNumber: { matchId: TEST_MATCH_ID, edition: 2, inningsNumber: 1 } },
+      include: { currentStriker: true, currentNonStriker: true, currentBowler: true },
+    });
+    expect(nextFirstInnings.currentStriker?.name).toBe('Jake Fraser-McGurk');
+    expect(nextFirstInnings.currentNonStriker?.name).toBe('Sam Harper');
+    expect(nextFirstInnings.currentBowler?.name).toBe('Bhuvneshwar Kumar');
 
     const firstEd2Ball = await recordDelivery(TEST_MATCH_ID, { batterRuns: 1 });
     expect(firstEd2Ball.ball.seq).toBe(seqAtCompletion + 1);

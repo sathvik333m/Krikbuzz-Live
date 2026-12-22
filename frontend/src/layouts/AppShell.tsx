@@ -140,12 +140,14 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <ConnectionStatus />
+            <ConnectionStatus compact />
             <ThemeToggle />
             {token && user ? (
               <div className="flex items-center gap-1 sm:gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand"><UserRound className="h-4 w-4"/></span>
-                <span className="hidden max-w-28 truncate text-xs font-semibold sm:block">{user.name}</span>
+                <NavLink to="/profile" aria-label={`Open ${user.name}'s profile`} title="Your profile" className={({ isActive }) => cn('inline-flex min-h-11 items-center gap-2 rounded-md px-2 transition-colors hover:bg-surface-elevated', isActive && 'bg-brand-soft text-brand')}>
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand"><UserRound className="h-4 w-4"/></span>
+                  <span className="block max-w-14 truncate text-[10px] font-semibold sm:max-w-28 sm:text-xs">{user.name}</span>
+                </NavLink>
                 <button type="button" aria-label="Sign out" title="Sign out" onClick={clearSession} className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border-subtle text-ink-secondary hover:text-brand"><LogOut className="h-4 w-4"/></button>
               </div>
             ) : <button type="button" onClick={() => setAuthOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-md bg-brand px-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-brand-hover"><LogIn className="h-4 w-4"/><span className="hidden sm:inline">Sign in</span></button>}

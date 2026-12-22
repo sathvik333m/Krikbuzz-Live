@@ -6,6 +6,7 @@ import { MatchCentrePage } from './pages/MatchCentrePage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { AskMatchPage } from './pages/AskMatchPage';
 import { HomePage } from './pages/HomePage';
+import { ProfilePage } from './pages/ProfilePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +29,7 @@ export function App() {
               <Route path="/matches/:matchId" element={<MatchCentrePage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/ask" element={<AskMatchPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

@@ -128,6 +128,33 @@ describe('Authentication and role-based authorization', () => {
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
+  it('changes password only after verifying the current password', async () => {
+    const rejected = await request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ currentPassword: 'incorrect', newPassword: 'NewFanPass123' });
+    expect(rejected.status).toBe(401);
+    expect(rejected.body.error.code).toBe('INVALID_CREDENTIALS');
+
+    const changed = await request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ currentPassword: FAN_PASSWORD, newPassword: 'NewFanPass123' });
+    expect(changed.status).toBe(200);
+    expect(changed.body.message).toBe('Password changed successfully');
+
+    const oldLogin = await request(app).post('/api/auth/login').send({ email: FAN_EMAIL, password: FAN_PASSWORD });
+    const newLogin = await request(app).post('/api/auth/login').send({ email: FAN_EMAIL, password: 'NewFanPass123' });
+    expect(oldLogin.status).toBe(401);
+    expect(newLogin.status).toBe(200);
+
+    const restored = await request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ currentPassword: 'NewFanPass123', newPassword: FAN_PASSWORD });
+    expect(restored.status).toBe(200);
+  });
+
   it('rejects missing token with 401 UNAUTHORIZED', async () => {
     const res = await request(rbacApp).post('/admin-action');
 

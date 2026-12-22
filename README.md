@@ -2,7 +2,9 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 10 frontend product experience implemented. `/` lists matches stored in the database and features the live demo; `/matches/:matchId` presents the score, actual-delivery trajectory, current players, innings scorecards, live commentary, predictions, and fan chat. Responsive navigation, theme switching, and signup/login use the existing application state and API. Typecheck, lint, and production builds pass; browser end-to-end coverage remains unverified because Playwright is not configured and the browser-control host is unavailable.
+> **Current status:** Phase 10 frontend product experience implemented. `/` lists matches stored in the database and features the live demo; `/matches/:matchId` presents the score, actual-delivery trajectory, current players, innings scorecards, live commentary, predictions, and fan chat. Signed-in users can open `/profile` from their name in the header to view account details, change their password, and return to match and prediction pages. Responsive navigation, theme switching, and signup/login use the existing application state and API. Typecheck, lint, and production builds pass; browser end-to-end coverage remains unverified because Playwright is not configured and the browser-control host is unavailable.
+
+The synthetic India vs Australia demo uses a recent India T20I XI and Australia’s 21 November 2026 T20I XI. These are representative real players and roles, not a claim that this exact India vs Australia match took place. Batting positions and the bowling rotation are seeded explicitly so bowlers do not open the batting and specialist bowlers get the death-over slots. The XI references are the [BCCI India vs West Indies T20I match card](https://www.bcci.tv/matches/237261/india-vs-west-indies) and [Cricket Australia’s Australia vs England T20I report](https://www.cricket.com.au/news/4612345/australia-england-first-t20i-report-video-highlights-mcg-melbourne).
 
 ## Project Structure
 
@@ -59,6 +61,8 @@ npm run db:generate
 npm run db:migrate
 npm run db:seed
 ```
+
+To rebuild only the synthetic demo match with the current seeded XI and order, run `npm run db:seed:reset-demo`. This resets that demo match’s simulated score, delivery history, chat, and predictions. It keeps user accounts, teams, players, and the scheduled England vs South Africa fixture.
 
 ### 5. Run development servers
 

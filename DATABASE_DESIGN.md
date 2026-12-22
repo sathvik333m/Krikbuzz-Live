@@ -102,18 +102,20 @@ erDiagram
 | `team_id` | `TEXT` | NOT NULL, FK → `teams(id)` | |
 | `name` | `TEXT` | NOT NULL | |
 | `role` | `PlayerRole` | NOT NULL | |
+| `batting_order` | `INT` | NOT NULL, DEFAULT `99` | Explicit selected-XI batting position; `99` means not in the selected lineup. |
+| `bowling_order` | `INT` | NULL | Bowling rotation position; NULL means not selected for the bowling rotation. |
 | `batting_style` | `TEXT` | NULL | e.g. `RHB`, `LHB` |
 | `bowling_style` | `TEXT` | NULL | e.g. `RF`, `LB`, `SLA` |
 | `jersey_number` | `INT` | NULL | |
 | `created_at` | `TIMESTAMPTZ` | NOT NULL, DEFAULT `now()` | |
 
-**Indexes:** `idx_players_team_id (team_id)`.
+**Indexes:** `idx_players_team_id (team_id)`, `idx_players_team_batting_order (team_id, batting_order)`.
 
 ### 4.4 `matches`
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
 | `id` | `TEXT` | PK | **Explicitly supports `'demo'`** |
-| `title` | `TEXT` | NOT NULL | e.g. `India vs Australia — Live T20` |
+| `title` | `TEXT` | NOT NULL | e.g. `India vs Australia — T20 Simulation` |
 | `format` | `MatchFormat` | NOT NULL, DEFAULT `'T20'` | |
 | `venue` | `TEXT` | NOT NULL | |
 | `team_a_id` | `TEXT` | NOT NULL, FK → `teams(id)` | |

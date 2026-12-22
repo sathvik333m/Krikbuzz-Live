@@ -137,6 +137,8 @@ model Player {
   teamId       String     @map("team_id")
   name         String
   role         PlayerRole
+  battingOrder Int        @default(99) @map("batting_order")
+  bowlingOrder Int?       @map("bowling_order")
   battingStyle String?    @map("batting_style")
   bowlingStyle String?    @map("bowling_style")
   jerseyNumber Int?       @map("jersey_number")
@@ -160,6 +162,7 @@ model Player {
   bowlingStats         BowlingStats[]
 
   @@index([teamId], map: "idx_players_team_id")
+  @@index([teamId, battingOrder], map: "idx_players_team_batting_order")
   @@map("players")
 }
 
