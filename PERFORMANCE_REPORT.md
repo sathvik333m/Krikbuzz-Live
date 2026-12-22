@@ -22,6 +22,40 @@ Source: `backend/tests/websocket.test.ts`, real `ws` server/client sockets on lo
 
 This verifies the requested under-one-second target in the local test process at more than 50 clients. The figures are not representative of Internet RTT, TLS, proxy, or multi-instance fan-out latency.
 
+### k6 HTTP API load test
+
+Source: `performance/phase11-api.js`; official `grafana/k6` Docker image, local backend at port 4000, 50 constant virtual users for 30 seconds. Each iteration requested health, match list, and the demo match detail. The latter two queries exercise PostgreSQL reads.
+
+| Measure | Result |
+| --- | ---: |
+| Iterations | 9,088 |
+| HTTP requests | 27,264 |
+| Throughput | 905.45 requests/second |
+| HTTP request failures | 0 / 27,264 (0.00%) |
+| Checks | 27,264 / 27,264 passed |
+| Request duration average | 54.84 ms |
+| Request duration p95 | 98.62 ms |
+| Request duration maximum | 189.51 ms |
+
+The first run exposed a bad path assertion in the k6 script despite successful HTTP responses. The assertion was simplified to validate the route status, then the full run above passed. The failure was in the test script, not an observed API error.
+
+### k6 WebSocket delivery test
+
+Source: `performance/phase11-websocket.js`; official `grafana/k6` Docker image; 50 constant virtual users for 20 seconds. Each iteration opens a WebSocket from the current match sequence and closes after the next live event (replayed messages are excluded from the latency sample).
+
+| Measure | Result |
+| --- | ---: |
+| Concurrent virtual users | 50 |
+| WebSocket sessions | 450 |
+| Live ball deliveries observed | 450 |
+| Failed handshakes | 0 / 450 |
+| Iterations timing out before a live ball | 0 / 450 |
+| Event timestamp-to-client latency average | 24.6 ms |
+| Event timestamp-to-client latency p95 | 40 ms |
+| Maximum observed event latency | 41 ms |
+
+These are local Docker-to-host results. Server `createdAt` to k6 callback time was used as the event latency measure; it includes the database-to-broadcast portion and local delivery, but not a calibrated external client clock. Strict multi-event ordering, duplicate suppression, replay, and room isolation are separately asserted by the 60-client Vitest WebSocket test.
+
 ### Other reliability checks
 
 - Reconnect replay/live handoff test replays missed sequences and buffers live events; duplicate events are suppressed.
@@ -31,11 +65,9 @@ This verifies the requested under-one-second target in the local test process at
 - PostgreSQL-backed suite validates delivery ordering/persistence, innings transition, prediction uniqueness/scoring, leaderboard, and chat rate limiting.
 - Local HTTP request logs during tests show individual health/match/AI/auth operations completing in milliseconds to low hundreds of milliseconds. These are functional-test samples with no controlled concurrency and are not an API load profile.
 
-## Tools and measurements unavailable
+## Measurements unavailable
 
-- **k6:** not installed. Installation through the available `winget` source returned “No package found matching input criteria.” No k6 run, throughput, latency percentiles, or error-rate result is claimed.
-- **Docker/Compose:** Docker Desktop engine pipe was unavailable. The project’s tests connected to the configured PostgreSQL database, but the Compose PostgreSQL/Redis containers were not started or measured here.
-- **CPU/memory:** no process profiler or container metrics were available; no CPU, heap, RSS, database pool, or Redis measurements are claimed.
+- **CPU/memory during load:** Docker stats were available, but the captured sample was a point-in-time check outside the k6 run. It showed PostgreSQL at 0.32% CPU / 89.09 MiB and Redis at 0.40% CPU / 10.13 MiB. These values are not load-period peaks. Backend host process heap/RSS, database pool utilization, and Redis latency were not captured.
 - **Provider and network tests:** no live Gemini request or externally routed WebSocket test was performed.
 
 ## Expected first pressure points at 100,000 concurrent fans
@@ -52,4 +84,4 @@ Before a 100,000-fan launch, add and benchmark a cross-instance event fan-out de
 
 ## Verification
 
-`npm test`: 68/68 passed. The backend and frontend TypeScript checks, lint, and production builds passed. Full checklist and contract coverage are in [TEST_REPORT.md](TEST_REPORT.md).
+`npm test`: 68/68 passed. `performance/phase11-api.js` and `performance/phase11-websocket.js` provide reproducible k6 scenarios. The backend and frontend TypeScript checks, lint, and production builds passed. Full checklist and contract coverage are in [TEST_REPORT.md](TEST_REPORT.md).

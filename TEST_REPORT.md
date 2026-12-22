@@ -9,7 +9,7 @@
 - `npm run typecheck`: passed for backend and frontend.
 - `npm run lint`: passed for backend and frontend.
 - `npm run build`: passed for backend and frontend.
-- Tests ran against the configured PostgreSQL database. Docker Engine was not reachable, so this run does not establish that the Compose services start cleanly.
+- Tests ran against the configured PostgreSQL database. Docker Compose reported PostgreSQL and Redis healthy; direct checks returned PostgreSQL accepting connections and Redis `PONG`.
 
 ## Endpoint and contract checks
 
@@ -45,4 +45,4 @@ The tested slow-client case exceeds the replay buffer while history is loading. 
 
 ## Security and performance caveats
 
-See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md). k6 could not be run because it is not installed and `winget` returned no matching package. Docker Engine was unavailable. No production traffic, distributed Redis deployment, CPU/memory profiling, or 100,000-client test was performed.
+See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md). k6 was run in the official Docker image against the local backend. This does not represent production traffic or a 100,000-client test; live Gemini provider behavior remains unverified.
