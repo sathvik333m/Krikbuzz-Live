@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 10 frontend product experience implemented. The match centre now presents the live score, stored batting and bowling scorecards, recent delivery feed, over predictions, and fan chat. Desktop/mobile navigation, theme switching, and signup/login are connected to the existing API. Frontend typecheck, lint, and production build have been run for this phase; browser end-to-end coverage remains a follow-up because Playwright is not configured in this repository.
+> **Current status:** Phase 10 frontend product experience implemented. `/` lists matches stored in the database and features the live demo; `/matches/:matchId` presents the score, actual-delivery trajectory, current players, innings scorecards, live commentary, predictions, and fan chat. Responsive navigation, theme switching, and signup/login use the existing application state and API. Typecheck, lint, and production builds pass; browser end-to-end coverage remains unverified because Playwright is not configured and the browser-control host is unavailable.
 
 ## Project Structure
 
@@ -89,6 +89,10 @@ The database seed (`prisma/seed.ts`) creates two accounts using credentials read
 | `USER` (Fan) | `SEED_FAN_EMAIL` | `SEED_FAN_PASSWORD` | Standard fan access (predictions, chat, viewing matches) |
 
 Public signup (`POST /api/auth/signup`) always creates a `USER` account and ignores any client-supplied `role` field.
+
+### Gemini-powered chat moderation
+
+Fan chat is moderated through Gemini and fails closed when moderation is unavailable. Set a valid `GEMINI_API_KEY` in `backend/.env`, then restart the backend for the setting to load. Without it, chat messages are not stored and the API returns `503 MODERATION_UNAVAILABLE`. The committed `.env.example` contains a placeholder only.
 
 ## Available Scripts
 

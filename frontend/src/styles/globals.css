@@ -33,6 +33,15 @@
   line-height: 1;
 }
 
+@keyframes score-pop {
+  0% { transform: translateY(0.08em); opacity: 0.72; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.score-pop {
+  animation: score-pop 360ms ease-out;
+}
+
 @keyframes skeleton-shimmer {
   0% {
     background-position: 200% 0;
@@ -61,5 +70,9 @@
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .score-pop {
+    animation: none;
   }
 }

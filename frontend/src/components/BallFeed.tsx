@@ -10,6 +10,8 @@ import { cn } from '../lib/cn';
 interface BallFeedProps {
   matchId: string;
   onDelivery?: (ball: BallEvent) => void;
+  visible?: boolean;
+  edition?: number;
 }
 
 interface SummaryItem {
@@ -73,7 +75,7 @@ function describeBallFact(ball: BallEvent): string {
   return `${matchup} — ${ball.batterRuns} run${ball.batterRuns === 1 ? '' : 's'}`;
 }
 
-export function BallFeed({ matchId, onDelivery }: BallFeedProps) {
+export function BallFeed({ matchId, onDelivery, visible = true, edition }: BallFeedProps) {
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [commentaryBySeq, setCommentaryBySeq] = useState<Record<number, string>>({});
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
@@ -149,9 +151,10 @@ export function BallFeed({ matchId, onDelivery }: BallFeedProps) {
   });
 
   const latestSummary = summaries[0];
+  const visibleBalls = edition === undefined ? balls : balls.filter((ball) => ball.edition === edition);
 
   return (
-    <div className="space-y-4">
+    <div className={visible ? 'space-y-4' : 'hidden'}>
       {latestSummary && latestSummary.highlights.length > 0 && (
         <Card className="border-brand/30 bg-brand-soft/40">
           <CardHeader className="py-3 border-brand/20">
@@ -178,7 +181,7 @@ export function BallFeed({ matchId, onDelivery }: BallFeedProps) {
             <Radio className="h-4 w-4 text-brand" aria-hidden="true" />
             Ball-by-Ball Feed
           </CardTitle>
-          <Badge variant="live">{balls.length} Loaded</Badge>
+          <Badge variant="live">{visibleBalls.length} Loaded</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {initialBallsQuery.isLoading && balls.length === 0 ? (
@@ -194,7 +197,7 @@ export function BallFeed({ matchId, onDelivery }: BallFeedProps) {
                 onRetry={() => void initialBallsQuery.refetch()}
               />
             </div>
-          ) : balls.length === 0 ? (
+          ) : visibleBalls.length === 0 ? (
             <div className="p-5">
               <EmptyState
                 icon={<Radio className="h-5 w-5" />}
@@ -204,7 +207,7 @@ export function BallFeed({ matchId, onDelivery }: BallFeedProps) {
             </div>
           ) : (
             <ul className="divide-y divide-border-subtle">
-              {balls.slice(0, 30).map((ball) => {
+              {visibleBalls.slice(0, 30).map((ball) => {
                 const outcome = getBallOutcomeLabel(ball);
                 const aiLine = commentaryBySeq[ball.seq];
                 return (

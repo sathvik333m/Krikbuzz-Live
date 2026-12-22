@@ -5,6 +5,7 @@ import { AppShell } from './layouts/AppShell';
 import { MatchCentrePage } from './pages/MatchCentrePage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { AskMatchPage } from './pages/AskMatchPage';
+import { HomePage } from './pages/HomePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,7 +24,8 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<AppShell />}>
-              <Route path="/" element={<MatchCentrePage />} />
+              <Route path="/" element={<HomePage />} />
+              <Route path="/matches/:matchId" element={<MatchCentrePage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/ask" element={<AskMatchPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

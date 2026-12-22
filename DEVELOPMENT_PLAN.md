@@ -141,7 +141,7 @@ flowchart LR
 
 ## Phase 10 — Frontend Product Experience
 
-- **Scope implemented:** Reworked the entry route as a real match centre using the stored match detail API; added team/status scoreboard, live score updates from ball WebSocket events, batting and bowling scorecards, recent ball commentary, prediction and chat panels, current-user leaderboard highlighting, responsive navigation, auth dialog, and existing dark/light themes.
-- **Verification:** Frontend TypeScript check, ESLint, and Vite production build pass. Docker-backed API rendering and Playwright journeys were unavailable: Docker Desktop was not reachable and the repository has no Playwright configuration.
-- **Known gaps:** Current backend detail data has no toss, partnership, or fall-of-wickets fields, and the UI does not fabricate them. Match detail also polls every three seconds as a recovery path while ball score updates arrive directly over WebSocket.
+- **Scope implemented:** Added a database-backed match directory at `/` and dedicated live match room at `/matches/:matchId`; built the team-led scoreboard, current innings score, chase situation, actual-delivery over strip, delivery-based innings trajectory, current player figures, both innings' batting/bowling scorecards, and ball commentary with AI copy kept separate from facts. Added responsive match navigation, prediction/chat rail, Ask and leaderboard paths, persisted themes, and accessible auth dialog with focus management.
+- **Verification:** Frontend TypeScript check, ESLint, and Vite production build pass. Backend service tests pass. Browser viewport and user-journey review remains unverified because the browser-control host is unavailable and Playwright is not configured in the repository.
+- **Known gaps:** The directory shows database matches only; real-world fixtures require a cricket data provider. Stored match detail does not provide headshots, partnership, fall-of-wickets, or toss information, so the UI leaves those out. Score updates arrive from WebSocket events with a slower match-detail refresh for recovery.
   - All docs accurately reflect verified state.

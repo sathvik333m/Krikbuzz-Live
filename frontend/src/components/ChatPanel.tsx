@@ -112,7 +112,7 @@ export function ChatPanel({ matchId }: ChatPanelProps) {
         if (err.status === 503) {
           setFeedback({
             kind: 'warn',
-            message: 'Moderation is temporarily unavailable. Please try again shortly.',
+            message: err.message || 'Moderation is temporarily unavailable. Please try again shortly.',
           });
           return;
         }

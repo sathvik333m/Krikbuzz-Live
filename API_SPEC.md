@@ -77,7 +77,7 @@
       }
     }
     ```
-  - `400 Bad Request` — Invalid email / short password (< 8 chars) / empty name.
+  - `400 Bad Request` — Invalid email / password shorter than 8 or longer than 128 characters / empty or invalid name. Signup passwords do not require a specific mix of letters, digits, or symbols.
   - `409 Conflict` — Email already registered.
 
 #### `POST /api/auth/login`

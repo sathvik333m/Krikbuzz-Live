@@ -13,7 +13,7 @@ import { createRateLimiter } from '../src/middleware/rateLimit.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 
 const FAN_EMAIL = 'auth-test-fan@krikbuzz.live';
-const FAN_PASSWORD = 'FanPassword123!';
+const FAN_PASSWORD = '12345678';
 const ADMIN_EMAIL = 'auth-test-admin@krikbuzz.live';
 const ADMIN_PASSWORD = 'AdminPassword123!';
 
