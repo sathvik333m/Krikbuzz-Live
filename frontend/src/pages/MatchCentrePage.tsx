@@ -188,7 +188,7 @@ export function MatchCentrePage() {
         </nav>
         <div id="match-tab-panel" role="tabpanel" aria-labelledby={`match-tab-${tab}`}>
           {tab === 'overview' && <Overview current={current} currentOver={currentOver} inningsBalls={currentInningsBalls} firstInningsBalls={firstInningsBalls} firstInningsTeamCode={firstInnings?.battingTeam.code ?? match.teamA.code} edition={match.edition} firstInningsColor={colorForTeam(firstInnings?.battingTeam.code)} accentColor={colorForTeam(current?.battingTeam.code)}/>}
-          {tab === 'scorecard' && <Scorecard innings={match.innings}/>}
+          {tab === 'scorecard' && <Scorecard key={`${match.id}-${match.currentInningsNumber}`} innings={match.innings} currentInningsNumber={match.currentInningsNumber}/>}
         </div>
         <div className={tab === 'commentary' ? 'mt-4' : undefined}><BallFeed matchId={matchId} edition={match.edition} onDelivery={onDelivery} visible={tab === 'commentary'}/></div>
       </section>
@@ -259,7 +259,28 @@ function Overview({ current, currentOver, inningsBalls, firstInningsBalls, first
   </div>;
 }
 
-function Scorecard({ innings }: { innings: ScorecardInnings[] }) {
+function Scorecard({ innings, currentInningsNumber }: { innings: ScorecardInnings[]; currentInningsNumber: 1 | 2 }) {
+  const availableInnings = new Map(innings.map((item) => [item.inningsNumber, item]));
+  const initialInnings = availableInnings.has(currentInningsNumber) ? currentInningsNumber : innings[0]?.inningsNumber ?? 1;
+  const [selectedInnings, setSelectedInnings] = useState<1 | 2>(initialInnings as 1 | 2);
+  const selected = availableInnings.get(selectedInnings);
+  if (!innings.length) return <EmptyState title="Scorecard unavailable" description="There are no innings in this match yet."/>;
+  return <div className="space-y-3">
+    <div role="group" aria-label="Select innings" className="grid grid-cols-2 gap-2">
+      {([1, 2] as const).map((number) => {
+        const item = availableInnings.get(number);
+        const active = number === selectedInnings && item;
+        return <button key={number} type="button" disabled={!item} aria-pressed={Boolean(active)} onClick={() => setSelectedInnings(number)} className={cn('flex min-h-[4.5rem] flex-col items-start justify-center border px-3 py-2 text-left transition-colors sm:min-h-20 sm:px-4', active ? 'border-brand bg-brand-soft text-brand' : item ? 'border-border-subtle bg-surface hover:border-brand/50' : 'cursor-not-allowed border-border-subtle bg-surface-muted text-ink-tertiary')}>
+          <span className="text-[9px] font-bold uppercase tracking-[.16em]">Innings {number}</span>
+          {item ? <span className="mt-1 flex w-full min-w-0 items-center justify-between gap-2"><span className="truncate text-xs font-semibold sm:text-sm">{item.battingTeam.code}</span><span className="font-mono text-xs font-bold tabular-nums sm:text-sm">{item.runs}/{item.wickets} <span className="font-sans text-[9px] font-normal">· {item.overs} ov</span></span></span> : <span className="mt-1 text-[10px]">Not started</span>}
+        </button>;
+      })}
+    </div>
+    {selected ? <ScorecardDetails innings={[selected]}/> : <EmptyState title="Innings not available yet" description="This innings scorecard will appear once it starts."/>}
+  </div>;
+}
+
+function ScorecardDetails({ innings }: { innings: ScorecardInnings[] }) {
   if (!innings.length) return <EmptyState title="Scorecard unavailable" description="There are no innings in this match yet."/>;
   return <div className="space-y-4">{innings.map((item) => <Card key={item.inningsNumber} className="overflow-hidden rounded-md"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted px-4 py-3"><div><p className="text-[10px] font-bold uppercase tracking-[.15em] text-ink-tertiary">Innings {item.inningsNumber}</p><h2 className="font-display text-xl font-bold">{item.battingTeam.name}</h2></div><p className="font-mono text-sm font-bold tabular-nums">{item.runs}/{item.wickets} <span className="font-sans text-xs font-normal text-ink-tertiary">({item.overs} ov)</span></p></div>
     <div className="overflow-x-auto"><table className="w-full min-w-[500px] text-left text-xs"><thead className="text-[9px] font-bold uppercase tracking-wider text-ink-tertiary"><tr><th className="px-4 py-2.5">Batter</th><th className="px-2 py-2.5">How out</th><th className="px-2 py-2.5 text-right">R</th><th className="px-2 py-2.5 text-right">B</th><th className="px-2 py-2.5 text-right">4s</th><th className="px-2 py-2.5 text-right">6s</th><th className="px-4 py-2.5 text-right">SR</th></tr></thead><tbody className="divide-y divide-border-subtle">{item.battingScorecard.filter((batter) => batter.isOut || batter.ballsFaced > 0 || item.currentStriker?.id === batter.playerId || item.currentNonStriker?.id === batter.playerId).map((batter) => <tr key={batter.playerId}><td className="px-4 py-3 font-semibold">{batter.name}{(!batter.isOut || item.currentStriker?.id === batter.playerId || item.currentNonStriker?.id === batter.playerId) && <span className="ml-1 text-brand">*</span>}</td><td className="max-w-48 truncate px-2 py-3 text-ink-tertiary">{batter.isOut ? batter.dismissalText ?? 'out' : 'not out'}</td><td className="px-2 py-3 text-right font-bold tabular-nums">{batter.runs}</td><td className="px-2 py-3 text-right tabular-nums text-ink-secondary">{batter.ballsFaced}</td><td className="px-2 py-3 text-right tabular-nums text-ink-secondary">{batter.fours}</td><td className="px-2 py-3 text-right tabular-nums text-ink-secondary">{batter.sixes}</td><td className="px-4 py-3 text-right tabular-nums text-ink-secondary">{batter.strikeRate.toFixed(1)}</td></tr>)}</tbody></table></div>
