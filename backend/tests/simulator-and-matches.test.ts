@@ -326,9 +326,14 @@ describe('Match API, Demo Simulator & Admin Simulation', () => {
     // Restart and tick once — seq must strictly increase
     expect(sim.start()).toBe(true);
     await sim.tick();
+    const restartDeadline = Date.now() + 1_000;
+    let afterRestart = await prisma.match.findUniqueOrThrow({ where: { id: TEST_MATCH_ID } });
+    while (afterRestart.nextSeq <= seqBeforeRestart && Date.now() < restartDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      afterRestart = await prisma.match.findUniqueOrThrow({ where: { id: TEST_MATCH_ID } });
+    }
     sim.stop();
 
-    const afterRestart = await prisma.match.findUniqueOrThrow({ where: { id: TEST_MATCH_ID } });
     expect(afterRestart.nextSeq).toBeGreaterThan(seqBeforeRestart);
   });
 

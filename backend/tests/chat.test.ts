@@ -15,6 +15,7 @@ import {
 } from '../src/modules/ai/moderation.service.js';
 
 const TEST_MATCH_ID = 'test-chat-phase8';
+const OTHER_MATCH_ID = 'test-chat-rate-other';
 const USER_1_EMAIL = 'p8-fan1@krikbuzz.live';
 const USER_2_EMAIL = 'p8-fan2@krikbuzz.live';
 const RATE_USER_EMAIL = 'p8-rate@krikbuzz.live';
@@ -22,7 +23,7 @@ const CONC_1_EMAIL = 'p8-conc1@krikbuzz.live';
 const CONC_2_EMAIL = 'p8-conc2@krikbuzz.live';
 
 async function cleanup(): Promise<void> {
-  await prisma.match.deleteMany({ where: { id: TEST_MATCH_ID } });
+  await prisma.match.deleteMany({ where: { id: { in: [TEST_MATCH_ID, OTHER_MATCH_ID] } } });
   await prisma.user.deleteMany({
     where: {
       email: { in: [USER_1_EMAIL, USER_2_EMAIL, RATE_USER_EMAIL, CONC_1_EMAIL, CONC_2_EMAIL] },
@@ -79,6 +80,16 @@ describe('Real-time fan chat, moderation & rate limiting', () => {
       data: {
         id: TEST_MATCH_ID,
         title: 'Phase 8 Chat Test Match',
+        venue: 'Test Ground',
+        teamAId: ind.id,
+        teamBId: aus.id,
+        status: MatchStatus.LIVE,
+      },
+    });
+    await prisma.match.create({
+      data: {
+        id: OTHER_MATCH_ID,
+        title: 'Second chat rate-limit scope',
         venue: 'Test Ground',
         teamAId: ind.id,
         teamBId: aus.id,
@@ -229,6 +240,12 @@ describe('Real-time fan chat, moderation & rate limiting', () => {
 
     expect(sixth.status).toBe(429);
     expect(sixth.body.error.code).toBe('RATE_LIMITED');
+
+    const otherMatch = await request(app)
+      .post(`/api/matches/${OTHER_MATCH_ID}/chat`)
+      .set('Authorization', `Bearer ${rateToken}`)
+      .send({ text: 'A separate match has its own chat limit.' });
+    expect(otherMatch.status).toBe(201);
   });
 
   it('handles concurrent approved messages from multiple users cleanly', async () => {

@@ -173,6 +173,41 @@ describe('MatchWebSocketHub (native ws)', () => {
     cOther.close();
   });
 
+  it('delivers approved chat events over the subscribed match WebSocket', async () => {
+    const harness = await createTestHub({
+      checkMatchExists: async () => true,
+      fetchBallsSince: async () => [],
+    });
+    harnesses.push(harness);
+
+    const ws = new WebSocket(harness.url('?matchId=demo&since=0'));
+    const received: unknown[] = [];
+    ws.on('message', (data) => received.push(JSON.parse(data.toString()) as unknown));
+    await waitForOpen(ws);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    matchEventBus.publish({
+      type: 'chat_message',
+      matchId: 'demo',
+      message: {
+        id: 'chat-ws-test',
+        matchId: 'demo',
+        userId: 'fan-1',
+        userName: 'Fan One',
+        text: 'Great over!',
+        createdAt: new Date().toISOString(),
+      },
+    });
+
+    await waitForCount(received, 1);
+    expect(received[0]).toMatchObject({
+      type: 'chat_message',
+      matchId: 'demo',
+      message: { id: 'chat-ws-test', text: 'Great over!' },
+    });
+    ws.close();
+  });
+
   it('handles reconnect replay (10 -> 15 + live 16, 17) and eliminates replay/live race conditions & duplicates', async () => {
     let releaseHistory!: (balls: BallEventPayload[]) => void;
     const historyPromise = new Promise<BallEventPayload[]>((resolve) => {

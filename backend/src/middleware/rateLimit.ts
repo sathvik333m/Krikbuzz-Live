@@ -72,7 +72,8 @@ export function createUserRateLimiter(options: UserRateLimitOptions) {
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const actorKey = req.user?.id ?? req.ip ?? req.socket.remoteAddress ?? 'unknown';
-    const key = `${options.keyPrefix}:${actorKey}`;
+    const matchScope = typeof req.params.id === 'string' ? `:${req.params.id}` : '';
+    const key = `${options.keyPrefix}:${actorKey}${matchScope}`;
 
     const redis = getRedisClient();
     if (redis) {

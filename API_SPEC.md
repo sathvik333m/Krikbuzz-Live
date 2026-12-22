@@ -210,25 +210,28 @@ To power rich Match Centre views without altering required endpoints:
 - **Request Body:**
   ```json
   {
-    "inningsNumber": 1,
-    "overNumber": 16,
+    "innings": 1,
+    "over": 16,
     "bucket": "6-10"
   }
   ```
   - `bucket` **MUST** be one of: `"0-5"`, `"6-10"`, `"11+"`.
-  - `overNumber` is `0..19` (0-indexed; UI displays `Over 17` for `overNumber: 16`).
-- **Response `201 Created` (or `200 OK` if updating an existing unlocked pick):**
+  - `over` is `0..19` (0-indexed; UI displays `Over 17` for `over: 16`).
+- **Response `201 Created`:**
   ```json
   {
     "prediction": {
       "id": "pred_1",
       "matchId": "demo",
       "edition": 1,
-      "inningsNumber": 1,
-      "overNumber": 16,
+      "innings": 1,
+      "over": 16,
       "bucket": "6-10",
       "status": "PENDING",
-      "createdAt": "2026-12-21T16:45:00.000Z"
+      "actualRuns": null,
+      "pointsAwarded": 0,
+      "createdAt": "2026-12-21T16:45:00.000Z",
+      "settledAt": null
     }
   }
   ```
@@ -266,11 +269,11 @@ To power rich Match Centre views without altering required endpoints:
 
 #### `POST /api/matches/:id/chat`
 - **Auth:** Required (`USER` or `ADMIN`)
-- **Rate Limit:** Redis sliding-window (e.g., max `10` messages per `30s` per user per match).
+- **Rate Limit:** Five messages per ten seconds per user per match. Redis is used when available; the documented fallback is process-local fixed-window limiting.
 - **Request Body:**
   ```json
   {
-    "content": "What a shot through the covers!"
+    "text": "What a shot through the covers!"
   }
   ```
 - **Response `201 Created`:**
@@ -281,14 +284,14 @@ To power rich Match Centre views without altering required endpoints:
       "matchId": "demo",
       "userId": "clx...",
       "userName": "Aarav Sharma",
-      "content": "What a shot through the covers!",
-      "moderationStatus": "PENDING",
+      "text": "What a shot through the covers!",
+      "moderationStatus": "APPROVED",
       "createdAt": "2026-12-21T16:45:00.000Z"
     }
   }
   ```
-  *Note: Moderation runs asynchronously via Gemini after persistence and emits `chat_moderated` over WebSocket if status changes.*
-- **Errors:** `400 Bad Request` (empty or > 500 chars), `401 Unauthorized`, `404 Not Found`, `429 Too Many Requests`.
+  *Note: Gemini moderation currently runs synchronously before persistence. Rejected messages return `422 CONTENT_REJECTED`; provider timeouts/unavailability fail closed with `503 MODERATION_UNAVAILABLE`. Approved messages are persisted and then broadcast as `chat_message`.*
+- **Errors:** `400 Bad Request` (empty or > 500 chars), `401 Unauthorized`, `404 Not Found`, `422 Unprocessable Entity` (moderation rejection), `429 Too Many Requests`, `503 Service Unavailable` (moderation provider unavailable).
 
 ---
 
@@ -396,10 +399,10 @@ Every delivery message **must** include `type: "ball"` and increasing integer `s
   "matchId": "demo",
   "message": {
     "id": "msg_1",
+    "matchId": "demo",
     "userId": "clx...",
     "userName": "Aarav Sharma",
-    "content": "What a shot!",
-    "moderationStatus": "PENDING",
+    "text": "What a shot!",
     "createdAt": "2026-12-21T16:45:00.000Z"
   }
 }
