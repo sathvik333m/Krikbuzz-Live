@@ -292,7 +292,7 @@ erDiagram
 | `seq` | `INT` | NULL | Denormalized ball `seq` for quick lookup |
 | `kind` | `AiCommentaryKind` | NOT NULL | `BALL` or `INNINGS_SUMMARY` |
 | `content` | `TEXT` | NOT NULL, DEFAULT `''` | Grounded Gemini output |
-| `model` | `TEXT` | NOT NULL | e.g. `gemini-2.5-flash` |
+| `model` | `TEXT` | NOT NULL | e.g. `gemini-3.5-flash-lite` |
 | `status` | `AiJobStatus` | NOT NULL, DEFAULT `'PENDING'` | |
 | `error_message` | `TEXT` | NULL | Stored on failure/timeout |
 | `latency_ms` | `INT` | NULL | Observability |

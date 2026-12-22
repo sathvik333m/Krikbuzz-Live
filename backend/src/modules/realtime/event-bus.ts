@@ -62,11 +62,30 @@ export interface ChatMessageEventPayload {
   };
 }
 
+export interface CommentaryEventPayload {
+  type: 'commentary';
+  matchId: string;
+  seq: number;
+  content: string;
+  status: 'COMPLETED';
+}
+
+export interface InningsSummaryEventPayload {
+  type: 'innings_summary';
+  matchId: string;
+  inningsId: string;
+  inningsNumber: 1 | 2;
+  highlights: string[];
+  content: string;
+}
+
 export type MatchDomainEvent =
   | BallEventPayload
   | MatchStateEventPayload
   | LeaderboardUpdateEventPayload
-  | ChatMessageEventPayload;
+  | ChatMessageEventPayload
+  | CommentaryEventPayload
+  | InningsSummaryEventPayload;
 
 class MatchEventBus extends EventEmitter {
   public publish(event: MatchDomainEvent): void {

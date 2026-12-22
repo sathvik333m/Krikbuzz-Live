@@ -19,8 +19,15 @@ const envSchema = z
       .optional()
       .transform((val) => (val === undefined ? undefined : val === 'true')),
     GEMINI_API_KEY: z.string().optional(),
-    GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+    GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
     MODERATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(15_000).default(4000),
+    AI_COMMENTARY_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(6000),
+    AI_ASK_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(8000),
+    AI_SUMMARY_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(10_000),
+    AI_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
+    AI_JOB_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+    ASK_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(15),
+    ASK_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
     CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
     CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(10_000),
   })

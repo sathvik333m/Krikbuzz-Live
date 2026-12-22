@@ -36,6 +36,8 @@ import type {
   MatchStateEventPayload,
 } from '../realtime/event-bus.js';
 import { settleOverPredictionsTx } from '../predictions/predictions.service.js';
+import { enqueueBallCommentary } from '../ai/commentary.service.js';
+import { enqueueInningsSummary } from '../ai/summary.service.js';
 
 export interface MatchSummaryDto {
   id: string;
@@ -708,6 +710,8 @@ export async function recordDelivery(
   deliveryInput: DeliveryInput,
 ): Promise<RecordDeliveryResult> {
   let txResult: {
+    deliveryId: string;
+    inningsId: string;
     ball: BallEventPayload;
     stateEvent: MatchStateEventPayload | null;
     leaderboardEvents: LeaderboardUpdateEventPayload[];
@@ -1091,6 +1095,8 @@ export async function recordDelivery(
       }
 
       return {
+        deliveryId: createdDelivery.id,
+        inningsId: activeInn.id,
         ball: ballEvent,
         stateEvent,
         leaderboardEvents,
@@ -1113,6 +1119,12 @@ export async function recordDelivery(
   }
   for (const lbEvent of txResult.leaderboardEvents) {
     matchEventBus.publish(lbEvent);
+  }
+
+  // Async non-blocking AI jobs: never block delivery persistence or WS broadcast.
+  enqueueBallCommentary(txResult.deliveryId, txResult.ball);
+  if (txResult.events.some((evt) => evt.type === 'INNINGS_COMPLETED')) {
+    enqueueInningsSummary(txResult.ball.matchId, txResult.inningsId);
   }
 
   return {

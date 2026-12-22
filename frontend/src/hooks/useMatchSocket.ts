@@ -3,6 +3,8 @@ import { MatchWebSocketClient } from '../lib/wsClient';
 import type {
   BallEvent,
   ChatMessageWsPayload,
+  CommentaryEvent,
+  InningsSummaryEvent,
   LeaderboardUpdateEvent,
   MatchStateEvent,
 } from '../lib/wsClient';
@@ -15,6 +17,8 @@ interface UseMatchSocketOptions {
   onMatchState?: (event: MatchStateEvent) => void;
   onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
   onChatMessage?: (message: ChatMessageWsPayload) => void;
+  onCommentary?: (event: CommentaryEvent) => void;
+  onInningsSummary?: (event: InningsSummaryEvent) => void;
 }
 
 export function useMatchSocket({
@@ -24,17 +28,23 @@ export function useMatchSocket({
   onMatchState,
   onLeaderboardUpdate,
   onChatMessage,
+  onCommentary,
+  onInningsSummary,
 }: UseMatchSocketOptions): void {
   const setStatus = useConnectionStore((s) => s.setStatus);
   const onBallRef = useRef(onBall);
   const onMatchStateRef = useRef(onMatchState);
   const onLeaderboardRef = useRef(onLeaderboardUpdate);
   const onChatRef = useRef(onChatMessage);
+  const onCommentaryRef = useRef(onCommentary);
+  const onSummaryRef = useRef(onInningsSummary);
 
   onBallRef.current = onBall;
   onMatchStateRef.current = onMatchState;
   onLeaderboardRef.current = onLeaderboardUpdate;
   onChatRef.current = onChatMessage;
+  onCommentaryRef.current = onCommentary;
+  onSummaryRef.current = onInningsSummary;
 
   useEffect(() => {
     if (!matchId) {
@@ -48,6 +58,8 @@ export function useMatchSocket({
       onMatchState: (event) => onMatchStateRef.current?.(event),
       onLeaderboardUpdate: (event) => onLeaderboardRef.current?.(event),
       onChatMessage: (message) => onChatRef.current?.(message),
+      onCommentary: (event) => onCommentaryRef.current?.(event),
+      onInningsSummary: (event) => onSummaryRef.current?.(event),
       onStatusChange: (status) => setStatus(status),
     });
 

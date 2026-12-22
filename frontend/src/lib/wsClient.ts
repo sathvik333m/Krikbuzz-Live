@@ -65,11 +65,30 @@ export interface ChatMessageEvent {
   message: ChatMessageWsPayload;
 }
 
+export interface CommentaryEvent {
+  type: 'commentary';
+  matchId: string;
+  seq: number;
+  content: string;
+  status: 'COMPLETED';
+}
+
+export interface InningsSummaryEvent {
+  type: 'innings_summary';
+  matchId: string;
+  inningsId: string;
+  inningsNumber: 1 | 2;
+  highlights: string[];
+  content: string;
+}
+
 export type MatchWsEvent =
   | BallEvent
   | MatchStateEvent
   | LeaderboardUpdateEvent
-  | ChatMessageEvent;
+  | ChatMessageEvent
+  | CommentaryEvent
+  | InningsSummaryEvent;
 
 export interface MatchWebSocketClientOptions {
   matchId: string;
@@ -80,6 +99,8 @@ export interface MatchWebSocketClientOptions {
   onMatchState?: (event: MatchStateEvent) => void;
   onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
   onChatMessage?: (message: ChatMessageWsPayload) => void;
+  onCommentary?: (event: CommentaryEvent) => void;
+  onInningsSummary?: (event: InningsSummaryEvent) => void;
   onStatusChange?: (status: ConnectionStatus) => void;
   onError?: (error: Error) => void;
 }
@@ -104,6 +125,8 @@ export class MatchWebSocketClient {
   private readonly onMatchState?: (event: MatchStateEvent) => void;
   private readonly onLeaderboardUpdate?: (event: LeaderboardUpdateEvent) => void;
   private readonly onChatMessage?: (message: ChatMessageWsPayload) => void;
+  private readonly onCommentary?: (event: CommentaryEvent) => void;
+  private readonly onInningsSummary?: (event: InningsSummaryEvent) => void;
   private readonly onStatusChange?: (status: ConnectionStatus) => void;
   private readonly onError?: (error: Error) => void;
 
@@ -124,6 +147,8 @@ export class MatchWebSocketClient {
     this.onMatchState = options.onMatchState;
     this.onLeaderboardUpdate = options.onLeaderboardUpdate;
     this.onChatMessage = options.onChatMessage;
+    this.onCommentary = options.onCommentary;
+    this.onInningsSummary = options.onInningsSummary;
     this.onStatusChange = options.onStatusChange;
     this.onError = options.onError;
   }
@@ -213,6 +238,16 @@ export class MatchWebSocketClient {
 
     if (parsed.type === 'chat_message') {
       this.onChatMessage?.(parsed.message);
+      return;
+    }
+
+    if (parsed.type === 'commentary') {
+      this.onCommentary?.(parsed);
+      return;
+    }
+
+    if (parsed.type === 'innings_summary') {
+      this.onInningsSummary?.(parsed);
     }
   };
 

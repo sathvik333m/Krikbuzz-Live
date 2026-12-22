@@ -133,3 +133,9 @@ export const chatRateLimiter = createUserRateLimiter({
   max: env.CHAT_RATE_LIMIT_MAX,
   keyPrefix: 'chat',
 });
+
+export const askRateLimiter = createRateLimiter({
+  windowMs: env.ASK_RATE_LIMIT_WINDOW_MS,
+  max: env.ASK_RATE_LIMIT_MAX,
+  keyPrefix: 'ask',
+});

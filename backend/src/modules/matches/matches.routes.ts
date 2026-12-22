@@ -19,12 +19,14 @@ import {
   getMyPredictions,
 } from '../predictions/predictions.controller.js';
 import { submitPredictionSchema } from '../predictions/predictions.schema.js';
-import { chatRateLimiter } from '../../middleware/rateLimit.js';
+import { chatRateLimiter, askRateLimiter } from '../../middleware/rateLimit.js';
 import { createChat, listChat } from '../chat/chat.controller.js';
 import {
   chatHistoryQuerySchema,
   createChatMessageSchema,
 } from '../chat/chat.schema.js';
+import { askMatch, listSummaries } from '../ai/ai.controller.js';
+import { askQuestionSchema } from '../ai/ask.schema.js';
 
 export const matchesRouter = Router();
 
@@ -63,6 +65,17 @@ matchesRouter.post(
   chatRateLimiter,
   validate({ params: matchIdParamsSchema, body: createChatMessageSchema }),
   createChat,
+);
+matchesRouter.post(
+  '/:id/ask',
+  askRateLimiter,
+  validate({ params: matchIdParamsSchema, body: askQuestionSchema }),
+  askMatch,
+);
+matchesRouter.get(
+  '/:id/summaries',
+  validate({ params: matchIdParamsSchema }),
+  listSummaries,
 );
 matchesRouter.post(
   '/:id/simulate',

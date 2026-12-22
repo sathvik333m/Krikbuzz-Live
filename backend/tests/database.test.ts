@@ -258,7 +258,7 @@ describe('Database schema, constraints, and seed', () => {
         seq: d1.seq,
         kind: AiCommentaryKind.BALL,
         content: 'Cracking cover drive for four.',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         status: AiJobStatus.COMPLETED,
       },
     });
