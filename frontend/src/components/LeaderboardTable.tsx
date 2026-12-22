@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useAuthStore } from '../stores/authStore';
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, Skeleton } from './ui';
 
 export interface LeaderboardEntry {
@@ -24,6 +25,7 @@ interface LeaderboardTableProps {
 }
 
 export function LeaderboardTable({ matchId }: LeaderboardTableProps) {
+  const currentUserId = useAuthStore((state) => state.user?.id);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['leaderboard', matchId],
     queryFn: () =>
@@ -73,11 +75,11 @@ export function LeaderboardTable({ matchId }: LeaderboardTableProps) {
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {data.leaderboard.map((entry) => (
-                  <tr key={entry.userId} className="hover:bg-surface-elevated/50 transition-colors">
+                  <tr key={entry.userId} aria-current={entry.userId === currentUserId ? 'true' : undefined} className={`transition-colors hover:bg-surface-elevated/50 ${entry.userId === currentUserId ? 'bg-brand-soft/50' : ''}`}>
                     <td className="py-3 pl-5 pr-3 font-mono text-xs font-semibold tabular-nums text-ink-secondary">
                       #{entry.rank}
                     </td>
-                    <td className="py-3 px-3 font-medium text-ink-primary">{entry.name}</td>
+                    <td className="py-3 px-3 font-medium text-ink-primary">{entry.name}{entry.userId === currentUserId && <span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-brand">You</span>}</td>
                     <td className="py-3 px-3 text-right tabular-nums text-ink-secondary">
                       {entry.correctCount}
                     </td>

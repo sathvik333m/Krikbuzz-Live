@@ -9,6 +9,7 @@ import { cn } from '../lib/cn';
 
 interface BallFeedProps {
   matchId: string;
+  onDelivery?: (ball: BallEvent) => void;
 }
 
 interface SummaryItem {
@@ -72,7 +73,7 @@ function describeBallFact(ball: BallEvent): string {
   return `${matchup} — ${ball.batterRuns} run${ball.batterRuns === 1 ? '' : 's'}`;
 }
 
-export function BallFeed({ matchId }: BallFeedProps) {
+export function BallFeed({ matchId, onDelivery }: BallFeedProps) {
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [commentaryBySeq, setCommentaryBySeq] = useState<Record<number, string>>({});
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
@@ -126,7 +127,8 @@ export function BallFeed({ matchId }: BallFeedProps) {
       if (ball.commentary) {
         setCommentaryBySeq((prev) => ({ ...prev, [ball.seq]: ball.commentary! }));
       }
-    }, []),
+      onDelivery?.(ball);
+    }, [onDelivery]),
     onCommentary: useCallback((event: CommentaryEvent) => {
       setCommentaryBySeq((prev) => ({ ...prev, [event.seq]: event.content }));
     }, []),

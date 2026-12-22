@@ -477,3 +477,11 @@ Questions outside the match context (e.g., weather outside the venue data, futur
   - Backend Web Service (`node dist/server.js`, health check at `/api/health`).
   - Frontend Static Site (`vite build` → `dist/`, SPA fallback to `index.html`).
 - **Observability:** Structured JSON logs (requestId, matchId, seq, latencyMs), graceful `SIGTERM` shutdown draining HTTP/WS/simulator/Redis/Prisma.
+
+## 10. Phase 10 Frontend Implementation
+
+The implemented match centre is served at `/` for the always-running `demo` match. It reads the existing `GET /api/matches/:id` detail response for team identity, venue, innings state, current players, and batting/bowling figures; the page refreshes that snapshot every three seconds while `BallFeed` consumes the existing WebSocket event stream. The live feed keeps authoritative delivery facts separate from asynchronously generated AI commentary.
+
+The right rail reuses the existing authenticated over prediction and fan chat components. Prediction availability is derived from server-synced legal balls and match status; the backend remains authoritative for locking. The leaderboard and Ask the Match remain reachable from responsive primary navigation. Signup and login use the existing `/api/auth/signup` and `/api/auth/login` contracts and persist the returned session in the existing auth store. Theme preference remains in the existing theme store.
+
+The API response does not provide toss data, a match date, headshots, partnership, or a fall-of-wickets list, so the match centre does not invent those fields. There is no configured Playwright suite in the repository; Phase 10 UI verification currently covers static analysis and production build, with browser journey automation still outstanding.

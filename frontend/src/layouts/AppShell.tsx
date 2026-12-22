@@ -1,12 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { Radio, Trophy, Sparkles } from 'lucide-react';
+import { LogIn, LogOut, Radio, Trophy, Sparkles, UserRound, X } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { apiRequest, ApiError } from '../lib/api';
 import { BrandMark } from '../components/BrandMark';
 import { ConnectionStatus } from '../components/ConnectionStatus';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { ToastViewport } from '../components/ui/ToastViewport';
 import { useConnectionStore } from '../stores/connectionStore';
 import { cn } from '../lib/cn';
+import { useAuthStore } from '../stores/authStore';
+import { useToastStore } from '../stores/toastStore';
 
 const navItems = [
   { to: '/', label: 'Match Centre', icon: Radio, end: true },
@@ -16,6 +21,29 @@ const navItems = [
 
 export function AppShell() {
   const setStatus = useConnectionStore((s) => s.setStatus);
+  const { token, user, setSession, clearSession } = useAuthStore();
+  const pushToast = useToastStore((s) => s.push);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [isSignup, setIsSignup] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+
+  const authMutation = useMutation({
+    mutationFn: () => apiRequest<{ token: string; user: { id: string; email: string; name: string; role: 'USER' | 'ADMIN' } }>(
+      isSignup ? '/api/auth/signup' : '/api/auth/login',
+      { method: 'POST', body: isSignup ? { email, password, name } : { email, password } },
+    ),
+    onSuccess: (result) => {
+      setSession(result.token, result.user);
+      setAuthOpen(false);
+      setPassword('');
+      pushToast({ variant: 'success', title: isSignup ? 'Account created' : 'Welcome back', description: `Signed in as ${result.user.name}.` });
+    },
+    onError: (error) => pushToast({ variant: 'error', title: 'Could not sign in', description: error instanceof ApiError ? error.message : 'Please try again.' }),
+  });
+
+  const submitAuth = (event: FormEvent) => { event.preventDefault(); authMutation.mutate(); };
 
   useEffect(() => {
     const syncNetworkStatus = () => {
@@ -66,6 +94,13 @@ export function AppShell() {
           <div className="flex items-center gap-2.5 shrink-0">
             <ConnectionStatus />
             <ThemeToggle />
+            {token && user ? (
+              <div className="hidden items-center gap-2 sm:flex">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand"><UserRound className="h-4 w-4"/></span>
+                <span className="max-w-28 truncate text-xs font-semibold">{user.name}</span>
+                <button type="button" aria-label="Sign out" title="Sign out" onClick={clearSession} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle text-ink-secondary hover:text-brand"><LogOut className="h-4 w-4"/></button>
+              </div>
+            ) : <button type="button" onClick={() => setAuthOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-md bg-brand px-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-brand-hover"><LogIn className="h-4 w-4"/><span className="hidden sm:inline">Sign in</span></button>}
           </div>
         </div>
       </header>
@@ -107,6 +142,13 @@ export function AppShell() {
       </nav>
 
       <ToastViewport />
+      {authOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setAuthOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="auth-title" className="w-full max-w-md border border-border-subtle bg-surface p-5 shadow-modal sm:p-6">
+          <div className="mb-5 flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-brand">Krikbuzz Live</p><h2 id="auth-title" className="mt-1 font-display text-2xl font-bold">{isSignup ? 'Create your account' : 'Sign in to the stands'}</h2></div><button type="button" aria-label="Close sign in" onClick={() => setAuthOpen(false)} className="grid h-9 w-9 place-items-center border border-border-subtle text-ink-secondary"><X className="h-4 w-4"/></button></div>
+          <form onSubmit={submitAuth} className="space-y-3">{isSignup && <label className="block text-xs font-semibold text-ink-secondary">Name<input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label>}<label className="block text-xs font-semibold text-ink-secondary">Email<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label><label className="block text-xs font-semibold text-ink-secondary">Password<input required minLength={8} type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 h-11 w-full border border-border-subtle bg-canvas px-3 text-sm text-ink-primary"/></label><button disabled={authMutation.isPending} className="mt-2 h-11 w-full bg-brand text-sm font-bold text-white disabled:opacity-60">{authMutation.isPending ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}</button></form>
+          <p className="mt-4 text-center text-xs text-ink-secondary">{isSignup ? 'Already have an account?' : 'New to Krikbuzz?'} <button type="button" onClick={() => { setIsSignup((value) => !value); authMutation.reset(); }} className="font-semibold text-brand underline underline-offset-2">{isSignup ? 'Sign in' : 'Create an account'}</button></p>
+        </section>
+      </div>}
     </div>
   );
 }

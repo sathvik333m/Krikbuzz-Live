@@ -136,4 +136,12 @@ flowchart LR
   - Reconcile `ARCHITECTURE.md`, `API_SPEC.md`, `DATABASE_DESIGN.md`, and `REQUIREMENTS_TRACEABILITY.md` with final implementation.
 - **Acceptance Criteria:**
   - Publicly accessible deployment responds to `/api/health`, streams `demo` over WSS, and serves the Match Centre UI.
+
+---
+
+## Phase 10 — Frontend Product Experience
+
+- **Scope implemented:** Reworked the entry route as a real match centre using the stored match detail API; added team/status scoreboard, live score updates from ball WebSocket events, batting and bowling scorecards, recent ball commentary, prediction and chat panels, current-user leaderboard highlighting, responsive navigation, auth dialog, and existing dark/light themes.
+- **Verification:** Frontend TypeScript check, ESLint, and Vite production build pass. Docker-backed API rendering and Playwright journeys were unavailable: Docker Desktop was not reachable and the repository has no Playwright configuration.
+- **Known gaps:** Current backend detail data has no toss, partnership, or fall-of-wickets fields, and the UI does not fabricate them. Match detail also polls every three seconds as a recovery path while ball score updates arrive directly over WebSocket.
   - All docs accurately reflect verified state.

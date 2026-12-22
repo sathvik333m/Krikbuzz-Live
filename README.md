@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 9 complete (dedicated Gemini provider client, async non-blocking ball commentary with retries & deduplication, grounded `POST /api/matches/:id/ask` with prompt-injection & out-of-scope refusals, moderation refactor verification, 3-highlight AI innings summaries, and frontend `AskMatchPage` + `BallFeed` UI).
+> **Current status:** Phase 10 frontend product experience implemented. The match centre now presents the live score, stored batting and bowling scorecards, recent delivery feed, over predictions, and fan chat. Desktop/mobile navigation, theme switching, and signup/login are connected to the existing API. Frontend typecheck, lint, and production build have been run for this phase; browser end-to-end coverage remains a follow-up because Playwright is not configured in this repository.
 
 ## Project Structure
 
@@ -85,7 +85,7 @@ The database seed (`prisma/seed.ts`) creates two accounts using credentials read
 
 | Role | Email Variable | Password Variable | Permissions |
 | --- | --- | --- | --- |
-| `ADMIN` | `SEED_ADMIN_EMAIL` | `SEED_ADMIN_PASSWORD` | All fan features + admin-only actions (e.g. manual simulation in upcoming phase) |
+| `ADMIN` | `SEED_ADMIN_EMAIL` | `SEED_ADMIN_PASSWORD` | All fan features + admin-only simulation actions |
 | `USER` (Fan) | `SEED_FAN_EMAIL` | `SEED_FAN_PASSWORD` | Standard fan access (predictions, chat, viewing matches) |
 
 Public signup (`POST /api/auth/signup`) always creates a `USER` account and ignores any client-supplied `role` field.
