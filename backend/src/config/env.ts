@@ -20,6 +20,7 @@ const envSchema = z
       .transform((val) => (val === undefined ? undefined : val === 'true')),
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+    GEMINI_FALLBACK_MODELS: z.string().default('gemini-3.8-flash'),
     MODERATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(15_000).default(4000),
     AI_COMMENTARY_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(6000),
     AI_ASK_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(8000),
@@ -72,6 +73,14 @@ export const env = {
   corsOrigins: parsed.data.CORS_ORIGIN.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  geminiModels: Array.from(
+    new Set(
+      [
+        parsed.data.GEMINI_MODEL.trim(),
+        ...parsed.data.GEMINI_FALLBACK_MODELS.split(',').map((m) => m.trim()),
+      ].filter(Boolean),
+    ),
+  ),
 };
 
 export type Env = typeof env;
