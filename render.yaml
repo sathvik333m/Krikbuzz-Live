@@ -40,7 +40,7 @@ services:
       - key: SEED_FAN_PASSWORD
         sync: false
       - key: GEMINI_API_KEY
-        value: ""
+        sync: false
 
   - type: web
     name: krikbuzz-live-web
