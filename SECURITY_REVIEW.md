@@ -14,7 +14,7 @@
 | Input validation | Zod validates JSON payloads, query values, and route parameters. Express JSON body limit is 1 MB. Invalid request payloads return `400`. |
 | SQL injection | Database access uses Prisma. The raw match row lock uses Prisma tagged-template `$queryRaw`, which parameterizes `matchId`; no string-built SQL was found in reviewed application code. |
 | XSS | Chat text removes control characters and frontend renders it as React text, with no `dangerouslySetInnerHTML` in the reviewed chat path. No separate HTML sanitizer is used because content is plain text. |
-| CORS | HTTP CORS uses an exact configured origin allowlist and rejects other browser origins. Production rejects wildcard configuration. |
+| CORS and proxy | HTTP CORS and browser WebSocket upgrades use the exact configured origin allowlist; unknown browser origins are rejected. Production rejects wildcard and localhost-only CORS. Express trusts one Render proxy hop so IP-based rate limits use forwarded client IP information. |
 | Rate limiting | Auth and Ask use process-local fixed-window limits. Chat uses per-user/per-match keys and Redis `INCR` plus expiry when Redis is reachable, falling back to process-local limits. The test confirms 5/10s and `429` behavior. |
 | WebSocket | Validates match id, `since`, match existence, payload size; caps replay buffer and outgoing buffered bytes; pings clients and closes slow consumers. WebSocket is intentionally public and has no JWT auth or connection-attempt rate limit. |
 | Secret exposure | Secrets are environment-configured; `.env.example` uses placeholders. Errors return generic `500` messages; request logs record path/status/duration and unhandled error text. |

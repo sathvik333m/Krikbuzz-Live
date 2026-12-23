@@ -5,7 +5,7 @@
 
 ## Result
 
-- `npm test`: **68 passed, 0 failed** across 9 test files.
+- `npm test`: **70 passed, 0 failed** across 9 test files.
 - `npm run typecheck`: passed for backend and frontend.
 - `npm run lint`: passed for backend and frontend.
 - `npm run build`: passed for backend and frontend.
@@ -31,9 +31,9 @@ Supplemental match snapshot, chat history, prediction history, and innings-summa
 
 ## WebSocket reliability
 
-The `MatchWebSocketHub` integration benchmark connected **60 simultaneous clients** (above the requested 50), published five balls, and observed **300/300 client deliveries**. Every client received sequences `[1,2,3,4,5]` with no gaps or duplicates. The last run measured **7.89 ms average, 14 ms p95, 15 ms maximum** from publish timestamp to client message handler. This is a local in-process test, not a network deployment benchmark.
+The `MatchWebSocketHub` integration benchmark connected **60 simultaneous clients** (above the requested 50), published five balls, and observed **300/300 client deliveries**. Every client received sequences `[1,2,3,4,5]` with no gaps or duplicates. The latest run measured **30.89 ms average, 49 ms p95, 52 ms maximum** from publish timestamp to client message handler. This is a local in-process test, not a network deployment benchmark.
 
-Additional tests cover two match rooms without cross-delivery, reconnect replay from sequence 10 followed by buffered/live events through 17, duplicate suppression during replay/live handoff, slow replay-buffer eviction, invalid connection parameters, and an approved chat event delivered over a real test WebSocket.
+Additional tests cover two match rooms without cross-delivery, configured and rejected browser origins, reconnect replay from sequence 10 followed by buffered/live events through 17, duplicate suppression during replay/live handoff, slow replay-buffer eviction, invalid connection parameters, and an approved chat event delivered over a real test WebSocket.
 
 The tested slow-client case exceeds the replay buffer while history is loading. The separate `bufferedAmount` socket-send threshold is implemented but was not forced under a real network bottleneck.
 
@@ -45,4 +45,4 @@ The tested slow-client case exceeds the replay buffer while history is loading. 
 
 ## Security and performance caveats
 
-See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md). k6 was run in the official Docker image against the local backend. This does not represent production traffic or a 100,000-client test; live Gemini provider behavior remains unverified.
+See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md). k6 was run in the official Docker image against the local backend. A read-only Prisma status check found two migrations and reported the configured local database up to date; a brand-new cloud database was not provisioned for this audit. This does not represent production traffic or a 100,000-client test; live Gemini provider behavior remains unverified.

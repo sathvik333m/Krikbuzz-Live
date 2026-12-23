@@ -98,6 +98,56 @@ Public signup (`POST /api/auth/signup`) always creates a `USER` account and igno
 
 Fan chat is moderated through Gemini and fails closed when moderation is unavailable. Set a valid `GEMINI_API_KEY` in `backend/.env`, then restart the backend for the setting to load. Without it, chat messages are not stored and the API returns `503 MODERATION_UNAVAILABLE`. The committed `.env.example` contains a placeholder only.
 
+## Render deployment configuration
+
+Deployment is not performed by this repository configuration. Create a Render PostgreSQL database, one Node web service, and one static site in the same region.
+
+### Backend web service
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `npm ci --include=dev && npm run db:generate && npm run build` |
+| Pre-Deploy Command | `npm run db:deploy && npm run db:seed` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+| Instances | One instance; disable autoscaling until Phase 12 simulator leader coordination is implemented. |
+
+The pre-deploy command requires a Render paid web-service plan. It applies Prisma migrations and runs the idempotent seed so a fresh database receives the demo match and the two configured accounts. For a plan without pre-deploy commands, run `npm run db:deploy` and `npm run db:seed` once from a trusted environment configured with the production database and seed secrets; do not place the migration in the recurring start command.
+
+Use the Render Postgres **internal** connection string as `DATABASE_URL`. Keep the backend and database in the same region.
+
+### Frontend static site
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `frontend` |
+| Build Command | `npm ci --include=dev && npm run build` |
+| Publish Directory | `dist` |
+| Rewrite | `/*` to `/index.html` for React Router routes |
+
+Set `VITE_API_URL` to the backend origin (for example, `https://krikbuzz-api.onrender.com`) and `VITE_WS_URL` to its secure WebSocket URL (for example, `wss://krikbuzz-api.onrender.com/ws`). Vite embeds these values during the static build, so set them before building. They are public URLs, not secrets.
+
+### Backend environment variables
+
+Required for production startup and initial seed:
+
+- `NODE_ENV=production`
+- `DATABASE_URL` — Render Postgres internal connection string
+- `JWT_SECRET` — generate a unique random value with at least 32 characters
+- `CORS_ORIGIN` — exact frontend origin, without a trailing slash; multiple origins can be comma-separated
+- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_FAN_EMAIL`, `SEED_FAN_PASSWORD` — strong initial credentials; set as Render secrets
+- `ENABLE_DEMO_SIMULATOR=true`
+- `DEMO_SIM_INTERVAL_MS=2500`
+
+Render supplies `PORT`. The server binds to `0.0.0.0` on that port. A valid `GEMINI_API_KEY` is required for moderation and Gemini-powered chat; without it, chat intentionally returns `503 MODERATION_UNAVAILABLE`. `REDIS_URL` is optional for the current single-instance deployment; cross-instance simulator leadership and WebSocket event fan-out are Phase 12 work.
+
+The backend trusts the first proxy hop for client IP and HTTPS-forwarding metadata. Production startup rejects a missing database URL, wildcard CORS, and localhost-only CORS configuration.
+
+The simulator uses a process-local timer. Render may briefly overlap old and new processes during a rolling deploy even when the steady-state instance count is one, so duplicate ticks during a deploy remain possible until Phase 12 adds distributed simulator leadership. Do not enable autoscaling.
+
+Render’s pre-deploy command runs only on paid web-service plans. See [Render web services](https://render.com/docs/web-services), [deploy commands](https://render.com/docs/deploys), and [static sites](https://render.com/docs/static-sites) for current platform behavior.
+
 ## Available Scripts
 
 | Command | Description |

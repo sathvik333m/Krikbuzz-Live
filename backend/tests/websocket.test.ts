@@ -131,6 +131,30 @@ describe('MatchWebSocketHub (native ws)', () => {
     expect((await waitForClose(unknownMatch)).code).toBe(WS_CLOSE_CODES.MATCH_NOT_FOUND);
   });
 
+  it('allows configured browser origins and rejects unconfigured WebSocket origins', async () => {
+    const harness = await createTestHub({
+      allowedOrigins: ['https://krikbuzz.example'],
+      checkMatchExists: async () => true,
+      fetchBallsSince: async () => [],
+    });
+    harnesses.push(harness);
+
+    const allowed = new WebSocket(harness.url('?matchId=demo&since=0'), {
+      headers: { Origin: 'https://krikbuzz.example' },
+    });
+    await waitForOpen(allowed);
+    allowed.close();
+
+    const blocked = new WebSocket(harness.url('?matchId=demo&since=0'), {
+      headers: { Origin: 'https://untrusted.example' },
+    });
+    const status = await new Promise<number>((resolve, reject) => {
+      blocked.once('unexpected-response', (_request, response) => resolve(response.statusCode));
+      blocked.once('error', reject);
+    });
+    expect(status).toBe(403);
+  });
+
   it('broadcasts ordered events strictly to matching rooms with multiple clients', async () => {
     const harness = await createTestHub({
       checkMatchExists: async () => true,

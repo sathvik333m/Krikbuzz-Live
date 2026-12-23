@@ -1,6 +1,7 @@
 import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import { URL } from 'node:url';
 import WebSocket, { WebSocketServer } from 'ws';
+import { env } from '../../config/env.js';
 import { prisma } from '../../db/prisma.js';
 import { logger } from '../../config/logger.js';
 import { getMatchBallsSince } from '../matches/matches.service.js';
@@ -27,6 +28,7 @@ interface ClientSession {
 
 export interface MatchWebSocketHubOptions {
   path?: string;
+  allowedOrigins?: string[];
   heartbeatIntervalMs?: number;
   maxBufferSize?: number;
   maxBufferedAmountBytes?: number;
@@ -74,6 +76,7 @@ export class MatchWebSocketHub {
   private readonly maxBufferSize: number;
   private readonly maxBufferedAmountBytes: number;
   private readonly replayBatchSize: number;
+  private readonly allowedOrigins: Set<string>;
   private readonly fetchBallsSince: (matchId: string, since: number) => Promise<BallEventPayload[]>;
   private readonly checkMatchExists: (matchId: string) => Promise<boolean>;
 
@@ -87,6 +90,7 @@ export class MatchWebSocketHub {
     this.maxBufferSize = options.maxBufferSize ?? DEFAULT_MAX_BUFFER_SIZE;
     this.maxBufferedAmountBytes = options.maxBufferedAmountBytes ?? DEFAULT_MAX_BUFFERED_BYTES;
     this.replayBatchSize = options.replayBatchSize ?? DEFAULT_REPLAY_BATCH_SIZE;
+    this.allowedOrigins = new Set(options.allowedOrigins ?? env.corsOrigins);
 
     this.fetchBallsSince =
       options.fetchBallsSince ??
@@ -109,6 +113,14 @@ export class MatchWebSocketHub {
       server,
       path: options.path ?? '/ws',
       maxPayload: 64 * 1024,
+      verifyClient: ({ origin }, callback) => {
+        // Native clients and k6 omit Origin; browser origins must match CORS_ORIGIN.
+        if (!origin || this.allowedOrigins.has(origin)) {
+          callback(true);
+          return;
+        }
+        callback(false, 403, 'Origin not allowed');
+      },
     });
 
     this.wss.on('connection', (ws, req) => {

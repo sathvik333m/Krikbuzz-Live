@@ -84,4 +84,4 @@ Before a 100,000-fan launch, add and benchmark a cross-instance event fan-out de
 
 ## Verification
 
-`npm test`: 68/68 passed. `performance/phase11-api.js` and `performance/phase11-websocket.js` provide reproducible k6 scenarios. The backend and frontend TypeScript checks, lint, and production builds passed. Full checklist and contract coverage are in [TEST_REPORT.md](TEST_REPORT.md).
+`npm test`: 70/70 passed. `performance/phase11-api.js` and `performance/phase11-websocket.js` provide reproducible k6 scenarios. The backend and frontend TypeScript checks, lint, and production builds passed. Full checklist and contract coverage are in [TEST_REPORT.md](TEST_REPORT.md).

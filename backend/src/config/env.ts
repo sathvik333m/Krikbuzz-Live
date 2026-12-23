@@ -34,6 +34,13 @@ const envSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {
+      if (!data.DATABASE_URL) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['DATABASE_URL'],
+          message: 'DATABASE_URL is required in production',
+        });
+      }
       if (!data.JWT_SECRET || data.JWT_SECRET.length < 32) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -46,6 +53,14 @@ const envSchema = z
           code: z.ZodIssueCode.custom,
           path: ['CORS_ORIGIN'],
           message: 'Wildcard CORS_ORIGIN is not allowed in production',
+        });
+      }
+      const origins = data.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+      if (origins.length === 0 || origins.some((origin) => /localhost|127\.0\.0\.1/i.test(origin))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['CORS_ORIGIN'],
+          message: 'Set at least one non-local browser origin in production',
         });
       }
     }

@@ -11,7 +11,7 @@ const app = createApp();
 const server = http.createServer(app);
 const wsHub = new MatchWebSocketHub(server);
 
-server.listen(env.PORT, () => {
+server.listen(env.PORT, '0.0.0.0', () => {
   logger.info('server_started', {
     port: env.PORT,
     env: env.NODE_ENV,

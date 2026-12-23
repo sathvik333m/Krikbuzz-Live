@@ -486,3 +486,11 @@ The home directory at `/` reads `GET /api/matches` and presents the stored demo 
 The right rail reuses the existing authenticated over prediction and fan chat components. Prediction availability is derived from server-synced legal balls and match status; the backend remains authoritative for locking. The leaderboard and Ask the Match remain reachable from responsive primary navigation. Signup and login use the existing `/api/auth/signup` and `/api/auth/login` contracts and persist the returned session in the existing auth store. Theme preference remains in the existing theme store.
 
 The API response does not provide a real-world schedule, match date, headshots, partnership, or a fall-of-wickets list, so the frontend does not invent those fields. There is no configured Playwright suite in the repository; Phase 10 verification covers static analysis and production build, with browser journey automation still outstanding.
+
+## Phase 11 Deployment Readiness Findings
+
+The earlier diagrams describe the intended scalable architecture. At the end of Phase 11, event delivery and simulator ownership are still process-local: each backend process starts its own demo simulator, and its WebSocket hub subscribes to an in-process event bus. Redis is currently an optional rate-limit store; Redis Pub/Sub fan-out and a distributed simulator leader lock are not implemented. Render must run exactly one backend instance until Phase 12 adds those coordination paths.
+
+The HTTP server binds to Render's `PORT` on `0.0.0.0`. `CORS_ORIGIN` is the exact HTTP and browser WebSocket origin allowlist. Native clients with no `Origin` header remain supported. `GET /api/health` checks PostgreSQL and returns `503` when the database is unavailable.
+
+For Render service commands, build variables, initial migration and seed, and the single-instance restriction, follow the Render deployment configuration in [README.md](README.md). Redis Pub/Sub, distributed simulator leadership, and multi-instance event fan-out remain Phase 12 work.
