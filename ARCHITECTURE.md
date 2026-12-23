@@ -493,4 +493,4 @@ The earlier diagrams describe the intended scalable architecture. At the end of 
 
 The HTTP server binds to Render's `PORT` on `0.0.0.0`. `CORS_ORIGIN` is the exact HTTP and browser WebSocket origin allowlist. Native clients with no `Origin` header remain supported. `GET /api/health` checks PostgreSQL and returns `503` when the database is unavailable.
 
-For Render service commands, build variables, initial migration and seed, and the single-instance restriction, follow the Render deployment configuration in [README.md](README.md). Redis Pub/Sub, distributed simulator leadership, and multi-instance event fan-out remain Phase 12 work.
+For Render service commands, build variables, initial migration and seed, and the single-instance restriction, follow [DEPLOYMENT.md](DEPLOYMENT.md). Redis Pub/Sub, distributed simulator leadership, and multi-instance event fan-out remain Phase 12 work.

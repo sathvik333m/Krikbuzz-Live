@@ -98,64 +98,9 @@ Public signup (`POST /api/auth/signup`) always creates a `USER` account and igno
 
 Fan chat is moderated through Gemini and fails closed when moderation is unavailable. Set a valid `GEMINI_API_KEY` in `backend/.env`, then restart the backend for the setting to load. Without it, chat messages are not stored and the API returns `503 MODERATION_UNAVAILABLE`. The committed `.env.example` contains a placeholder only.
 
-## Render deployment configuration
+## Deployment
 
-This guide uses Render's free services. It does not deploy automatically. Create a Render PostgreSQL database, one Node web service, and one static site. Select the same region for Postgres and the backend.
-
-### Backend web service
-
-| Setting | Value |
-| --- | --- |
-| Root Directory | `backend` |
-| Build Command | `npm ci --include=dev && npm run db:generate && npm run db:deploy && npm run db:seed && npm run build` |
-| Pre-Deploy Command | Leave blank (not available on the free plan) |
-| Start Command | `npm start` |
-| Health Check Path | `/api/health` |
-| Instances | One instance; disable autoscaling until Phase 12 simulator leader coordination is implemented. |
-
-On the first build, `db:deploy` applies the checked-in migrations to the new database, then `db:seed` creates the demo match and the two configured accounts. Both commands are safe to run again on later builds: migrations only apply pending files, and the seed uses upserts. Keep the database variables and all four seed-account variables configured on the backend service before the first build. Do not put migrations in the start command.
-
-Use the Render Postgres **internal** connection string as `DATABASE_URL`. Keep the backend and database in the same region.
-
-### Frontend static site
-
-| Setting | Value |
-| --- | --- |
-| Root Directory | `frontend` |
-| Build Command | `npm ci --include=dev && npm run build` |
-| Publish Directory | `dist` |
-| Rewrite | `/*` to `/index.html` for React Router routes |
-
-Set `VITE_API_URL` to the backend origin (for example, `https://krikbuzz-api.onrender.com`) and `VITE_WS_URL` to its secure WebSocket URL (for example, `wss://krikbuzz-api.onrender.com/ws`). Vite embeds these values during the static build, so set them before building. They are public URLs, not secrets.
-
-### Backend environment variables
-
-Required for production startup and initial seed:
-
-- `NODE_ENV=production`
-- `DATABASE_URL` — Render Postgres internal connection string
-- `JWT_SECRET` — generate a unique random value with at least 32 characters
-- `CORS_ORIGIN` — exact frontend origin, without a trailing slash; multiple origins can be comma-separated
-- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_FAN_EMAIL`, `SEED_FAN_PASSWORD` — strong initial credentials; set as Render secrets
-- `ENABLE_DEMO_SIMULATOR=true`
-- `DEMO_SIM_INTERVAL_MS=2500`
-
-Render supplies `PORT`. The server binds to `0.0.0.0` on that port. A valid `GEMINI_API_KEY` is required for moderation and Gemini-powered chat; without it, chat intentionally returns `503 MODERATION_UNAVAILABLE`. `REDIS_URL` is optional for the current single-instance deployment; cross-instance simulator leadership and WebSocket event fan-out are Phase 12 work.
-
-The backend trusts the first proxy hop for client IP and HTTPS-forwarding metadata. Production startup rejects a missing database URL, wildcard CORS, and localhost-only CORS configuration.
-
-The simulator uses a process-local timer. Render may briefly overlap old and new processes during a rolling deploy even when the steady-state instance count is one, so duplicate ticks during a deploy remain possible until Phase 12 adds distributed simulator leadership. Do not enable autoscaling.
-
-### Free-plan deployment order
-
-1. Create Render Postgres. Copy its internal connection string into the backend's `DATABASE_URL`.
-2. Create the backend Node web service with the settings above. Add the production environment variables before the first build. The build command runs migration and seed against the new database.
-3. After the backend is live, copy its HTTPS origin, such as `https://krikbuzz-api.onrender.com`.
-4. Create the frontend static site with the settings above. Before its build, set `VITE_API_URL` to that backend origin and `VITE_WS_URL` to the same origin with `https://` changed to `wss://` and `/ws` appended.
-5. Once the frontend URL exists, set the backend `CORS_ORIGIN` to that exact HTTPS frontend origin, without a trailing slash, then restart/redeploy the backend so HTTP and WebSocket origin checks use it.
-6. Verify `https://<backend-host>/api/health` returns `{"status":"ok"}`, then open the frontend and confirm the demo match updates.
-
-Render free web services can spin down while idle, so the first request may be delayed while the service wakes. They are suitable for a demo, not a continuously available live-score service. Keep one backend instance; duplicate simulator ticks can still happen briefly during a rolling deploy. See [Render web services](https://render.com/docs/web-services), [deploy commands](https://render.com/docs/deploys), and [static sites](https://render.com/docs/static-sites).
+For the free Render setup, service commands, environment variables, migrations, and limitations, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Available Scripts
 
