@@ -12,6 +12,10 @@ services:
     plan: free
     region: oregon
     rootDir: backend
+    buildFilter:
+      paths:
+        - backend/**
+        - render.yaml
     buildCommand: npm ci --include=dev && npm run db:generate && npm run db:deploy && npm run db:seed && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -46,6 +50,10 @@ services:
     name: krikbuzz-live-web
     runtime: static
     rootDir: frontend
+    buildFilter:
+      paths:
+        - frontend/**
+        - render.yaml
     buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: dist
     autoDeployTrigger: commit

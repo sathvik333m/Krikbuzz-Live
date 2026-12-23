@@ -15,6 +15,8 @@ This guide deploys Krikbuzz Live using Render's free services. The repository in
 
 The Blueprint sets `CORS_ORIGIN`, `VITE_API_URL`, and `VITE_WS_URL` to the current Render service hostnames. Render can append a suffix when a service name conflicts with an existing service. If the hostnames shown in the dashboard differ, update all three values to match the actual frontend and API hosts. Changes to `VITE_*` values require a new static-site build.
 
+The Blueprint has separate included build paths: changes under `frontend/` build the static site, changes under `backend/` build the API, and changes to `render.yaml` are included for both. Commit and push to the Blueprint's linked branch. Confirm **Blueprint Auto Sync** is enabled and each service uses **Auto-Deploy → On Commit**. Files outside a service's included paths do not rebuild that service. Render processes changes to `render.yaml` regardless of build filters.
+
 Free Render PostgreSQL instances expire 30 days after creation and have no backups. Free web services can spin down while idle. This Blueprint is for demos and evaluation, not continuous production availability. The backend simulator is process-local; keep one instance and do not enable autoscaling. A rolling deploy can briefly overlap simulator processes, so duplicate ticks remain possible until Phase 12 leadership coordination is implemented.
 
 ## Manual setup
