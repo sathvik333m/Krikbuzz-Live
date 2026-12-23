@@ -15,7 +15,7 @@ services:
     buildCommand: npm ci --include=dev && npm run db:generate && npm run db:deploy && npm run db:seed && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
@@ -26,7 +26,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://krikbuzz-live-web.onrender.com
+        value: https://krikbuzz-live-web-v4db.onrender.com
       - key: ENABLE_DEMO_SIMULATOR
         value: "true"
       - key: DEMO_SIM_INTERVAL_MS
@@ -48,13 +48,13 @@ services:
     rootDir: frontend
     buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: dist
-    autoDeploy: true
+    autoDeployTrigger: commit
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://krikbuzz-live-api.onrender.com
+        value: https://krikbuzz-live-api-i899.onrender.com
       - key: VITE_WS_URL
-        value: wss://krikbuzz-live-api.onrender.com/ws
+        value: wss://krikbuzz-live-api-i899.onrender.com/ws
