@@ -11,6 +11,8 @@ This guide deploys Krikbuzz Live using Render's free services. The repository in
 5. Apply the Blueprint. The API build runs Prisma migrations and the idempotent seed before compiling the backend.
 6. After the first deploy, use the exact hostnames shown in Render. Verify the API health URL at `https://<api-host>/api/health` and open `https://<frontend-host>`.
 
+**If this Blueprint already exists:** Render only prompts for `sync: false` values during the initial Blueprint creation. Adding `GEMINI_API_KEY` to an existing Blueprint will not prompt for it, and restarting the service will not change that. Open the existing API service in Render, choose **Environment → Add Environment Variable**, enter `GEMINI_API_KEY` and its value, then choose **Save and deploy**. Do not create a second Blueprint just to enter this key, since that can create duplicate services and a separate database.
+
 The Blueprint sets `CORS_ORIGIN`, `VITE_API_URL`, and `VITE_WS_URL` to the current Render service hostnames. Render can append a suffix when a service name conflicts with an existing service. If the hostnames shown in the dashboard differ, update all three values to match the actual frontend and API hosts. Changes to `VITE_*` values require a new static-site build.
 
 Free Render PostgreSQL instances expire 30 days after creation and have no backups. Free web services can spin down while idle. This Blueprint is for demos and evaluation, not continuous production availability. The backend simulator is process-local; keep one instance and do not enable autoscaling. A rolling deploy can briefly overlap simulator processes, so duplicate ticks remain possible until Phase 12 leadership coordination is implemented.
