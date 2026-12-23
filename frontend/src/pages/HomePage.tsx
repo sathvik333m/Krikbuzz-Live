@@ -23,13 +23,28 @@ interface MatchListItem {
 }
 interface MatchesResponse { matches: MatchListItem[] }
 
+function hasTeam(value: unknown): value is MatchListItem['teamA'] {
+  if (!value || typeof value !== 'object') return false;
+  const team = value as Partial<MatchListItem['teamA']>;
+  return typeof team.code === 'string' && typeof team.name === 'string'
+    && typeof team.shortName === 'string' && typeof team.primaryColor === 'string';
+}
+
+function isMatchListItem(value: unknown): value is MatchListItem {
+  if (!value || typeof value !== 'object') return false;
+  const match = value as Partial<MatchListItem>;
+  return typeof match.id === 'string' && hasTeam(match.teamA) && hasTeam(match.teamB);
+}
+
 function Mark({ code, color }: { code: string; color: string }) {
   return <span className="grid h-11 w-11 place-items-center rounded-full border border-white/20 font-display text-sm font-bold text-white" style={{ background: color }}>{code.slice(0, 3)}</span>;
 }
 
 export function HomePage() {
   const matchesQuery = useQuery({ queryKey: ['matches'], queryFn: () => apiRequest<MatchesResponse>('/api/matches'), refetchInterval: 10_000 });
-  const matches = matchesQuery.data?.matches ?? [];
+  const rawMatches = matchesQuery.data?.matches;
+  const hasInvalidMatch = Array.isArray(rawMatches) && rawMatches.some((match) => !isMatchListItem(match));
+  const matches = Array.isArray(rawMatches) ? rawMatches.filter(isMatchListItem) : [];
   const featured = matches.find((match) => match.isDemo) ?? matches.find((match) => match.status === 'LIVE');
   const otherMatches = matches.filter((match) => match.id !== featured?.id);
 
@@ -41,7 +56,7 @@ export function HomePage() {
 
     <section aria-labelledby="featured-match-heading">
       <div className="mb-3 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-ink-tertiary">Featured · live from the demo ground</p><h2 id="featured-match-heading" className="mt-1 font-display text-2xl font-bold">The match, as it happens</h2></div><Radio className="h-5 w-5 text-brand"/></div>
-      {matchesQuery.isLoading ? <Skeleton className="h-72 w-full"/> : matchesQuery.isError ? <ErrorState title="Matches couldn’t load" message="The match directory is unavailable right now." onRetry={() => void matchesQuery.refetch()}/> : featured ? <FeaturedMatch match={featured}/> : <Card className="rounded-md"><EmptyState title="No featured match" description="There are no live matches in the match centre yet."/></Card>}
+      {matchesQuery.isLoading ? <Skeleton className="h-72 w-full"/> : matchesQuery.isError ? <ErrorState title="Matches couldn’t load" message="The match directory is unavailable right now." onRetry={() => void matchesQuery.refetch()}/> : hasInvalidMatch ? <ErrorState title="Match data is incomplete" message="The server returned a match without its team details. Check that the API and frontend are running compatible builds." onRetry={() => void matchesQuery.refetch()}/> : featured ? <FeaturedMatch match={featured}/> : <Card className="rounded-md"><EmptyState title="No featured match" description="There are no live matches in the match centre yet."/></Card>}
     </section>
 
     <section aria-labelledby="match-list-heading">

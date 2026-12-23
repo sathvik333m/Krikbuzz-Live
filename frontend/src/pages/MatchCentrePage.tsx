@@ -64,6 +64,16 @@ interface MatchDetail {
 }
 interface BallHistory { matchId: string; since: number; lastSeq: number; balls: BallEvent[] }
 
+function hasTeamCode(value: unknown): boolean {
+  return Boolean(value && typeof value === 'object' && 'code' in value
+    && typeof (value as { code?: unknown }).code === 'string');
+}
+
+function hasMatchCentreShape(value: MatchDetail): boolean {
+  return hasTeamCode(value.teamA) && hasTeamCode(value.teamB) && Array.isArray(value.innings)
+    && value.innings.every((innings) => hasTeamCode(innings.battingTeam) && hasTeamCode(innings.bowlingTeam));
+}
+
 type CentreTab = 'overview' | 'scorecard' | 'commentary';
 type EngagementTab = 'predict' | 'chat';
 const centreTabs: Array<{ id: CentreTab; label: string }> = [
@@ -129,6 +139,9 @@ export function MatchCentrePage() {
   if (matchQuery.isError || !matchQuery.data) return <ErrorState title="Match centre unavailable" message="We couldn’t load the demo match. Try again in a moment." onRetry={() => void matchQuery.refetch()} />;
 
   const match = matchQuery.data;
+  if (!hasMatchCentreShape(match)) {
+    return <ErrorState title="Match data is incomplete" message="The server returned a match without its team details. Check that the API and frontend are running compatible builds." onRetry={() => void matchQuery.refetch()} />;
+  }
   const current = match.innings.find((innings) => innings.inningsNumber === match.currentInningsNumber) ?? match.innings[0];
   const firstInnings = match.innings.find((innings) => innings.inningsNumber === 1);
   const colorForTeam = (teamCode?: string) => teamCode === match.teamA.code ? match.teamA.primaryColor : match.teamB.primaryColor;
