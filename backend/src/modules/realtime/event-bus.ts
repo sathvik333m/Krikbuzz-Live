@@ -87,10 +87,21 @@ export type MatchDomainEvent =
   | CommentaryEventPayload
   | InningsSummaryEventPayload;
 
-class MatchEventBus extends EventEmitter {
+export class MatchEventBus extends EventEmitter {
   public publish(event: MatchDomainEvent): void {
+    this.emit('local_event', event);
+    this.publishRemote(event);
+  }
+
+  /** Redis-delivered events reach local listeners without being published back. */
+  public publishRemote(event: MatchDomainEvent): void {
     this.emit('match_event', event);
     this.emit(`match:${event.matchId}`, event);
+  }
+
+  public subscribeLocal(listener: (event: MatchDomainEvent) => void): () => void {
+    this.on('local_event', listener);
+    return () => this.off('local_event', listener);
   }
 
   public subscribeAll(listener: (event: MatchDomainEvent) => void): () => void {

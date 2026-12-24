@@ -6,7 +6,7 @@ import { prisma } from '../../db/prisma.js';
 import { logger } from '../../config/logger.js';
 import { getMatchBallsSince } from '../matches/matches.service.js';
 import { matchEventBus } from './event-bus.js';
-import type { BallEventPayload, MatchDomainEvent } from './event-bus.js';
+import type { BallEventPayload, MatchDomainEvent, MatchEventBus } from './event-bus.js';
 
 export const WS_CLOSE_CODES = {
   INVALID_PARAMS: 4000,
@@ -30,9 +30,11 @@ export interface MatchWebSocketHubOptions {
   path?: string;
   allowedOrigins?: string[];
   heartbeatIntervalMs?: number;
+  catchupIntervalMs?: number;
   maxBufferSize?: number;
   maxBufferedAmountBytes?: number;
   replayBatchSize?: number;
+  eventBus?: MatchEventBus;
   /** Injectable for deterministic race-condition testing. */
   fetchBallsSince?: (matchId: string, since: number) => Promise<BallEventPayload[]>;
   /** Injectable for deterministic testing. */
@@ -73,24 +75,29 @@ function parseConnectionParams(req: IncomingMessage): { matchId: string; since: 
 export class MatchWebSocketHub {
   private readonly wss: WebSocketServer;
   private readonly heartbeatIntervalMs: number;
+  private readonly catchupIntervalMs: number;
   private readonly maxBufferSize: number;
   private readonly maxBufferedAmountBytes: number;
   private readonly replayBatchSize: number;
   private readonly allowedOrigins: Set<string>;
   private readonly fetchBallsSince: (matchId: string, since: number) => Promise<BallEventPayload[]>;
   private readonly checkMatchExists: (matchId: string) => Promise<boolean>;
+  private readonly eventBus: MatchEventBus;
 
   private readonly rooms = new Map<string, Set<ClientSession>>();
   private readonly roomUnsubscribers = new Map<string, () => void>();
   private heartbeatTimer: NodeJS.Timeout | null = null;
+  private catchupTimer: NodeJS.Timeout | null = null;
   private closed = false;
 
   constructor(server: HttpServer, options: MatchWebSocketHubOptions = {}) {
     this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_MS;
+    this.catchupIntervalMs = options.catchupIntervalMs ?? 500;
     this.maxBufferSize = options.maxBufferSize ?? DEFAULT_MAX_BUFFER_SIZE;
     this.maxBufferedAmountBytes = options.maxBufferedAmountBytes ?? DEFAULT_MAX_BUFFERED_BYTES;
     this.replayBatchSize = options.replayBatchSize ?? DEFAULT_REPLAY_BATCH_SIZE;
     this.allowedOrigins = new Set(options.allowedOrigins ?? env.corsOrigins);
+    this.eventBus = options.eventBus ?? matchEventBus;
 
     this.fetchBallsSince =
       options.fetchBallsSince ??
@@ -132,6 +139,7 @@ export class MatchWebSocketHub {
     });
 
     this.startHeartbeat();
+    this.startCatchup();
   }
 
   public getRoomClientCount(matchId: string): number {
@@ -166,12 +174,34 @@ export class MatchWebSocketHub {
     this.heartbeatTimer.unref();
   }
 
+  /** PostgreSQL catch-up is the safety net for Redis Pub/Sub disconnects and reordered events. */
+  private startCatchup(): void {
+    this.catchupTimer = setInterval(() => {
+      for (const [matchId, room] of this.rooms) {
+        const active = [...room].filter((session) => session.state !== 'CLOSED');
+        if (active.length === 0) continue;
+        const cursor = Math.min(...active.map((session) => session.lastSentSeq));
+        void this.fetchBallsSince(matchId, cursor).then((balls) => {
+          for (const ball of [...balls].sort((a, b) => a.seq - b.seq)) {
+            this.broadcastToRoom(matchId, ball);
+          }
+        }).catch((error: unknown) => {
+          logger.warn('ws_postgres_catchup_failed', {
+            matchId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
+    }, this.catchupIntervalMs);
+    this.catchupTimer.unref();
+  }
+
   private ensureRoomSubscription(matchId: string): void {
     if (this.roomUnsubscribers.has(matchId)) {
       return;
     }
 
-    const unsubscribe = matchEventBus.subscribeMatch(matchId, (event) => {
+    const unsubscribe = this.eventBus.subscribeMatch(matchId, (event) => {
       this.broadcastToRoom(matchId, event);
     });
     this.roomUnsubscribers.set(matchId, unsubscribe);
@@ -276,6 +306,13 @@ export class MatchWebSocketHub {
         continue;
       }
 
+      if (session.state === 'LIVE' && event.type === 'ball' && event.seq > session.lastSentSeq + 1) {
+        session.state = 'BUFFERING';
+        session.liveBuffer.push(event);
+        void this.recoverLiveSession(session);
+        continue;
+      }
+
       if (session.state === 'BUFFERING') {
         if (session.liveBuffer.length >= this.maxBufferSize) {
           logger.warn('ws_buffer_overflow_evicted', {
@@ -295,6 +332,57 @@ export class MatchWebSocketHub {
       }
 
       this.sendEvent(session, event, false);
+    }
+  }
+
+  /** Repair reordered/missed live Pub/Sub balls from PostgreSQL before resuming live delivery. */
+  private async recoverLiveSession(session: ClientSession): Promise<void> {
+    try {
+      while (session.state === 'BUFFERING') {
+        const historical = [...await this.fetchBallsSince(session.matchId, session.lastSentSeq)]
+          .sort((a, b) => a.seq - b.seq);
+        let sentHistorical = false;
+        for (const ball of historical) {
+          if (ball.seq <= session.lastSentSeq) continue;
+          if (ball.seq !== session.lastSentSeq + 1) break;
+          if (!this.sendEvent(session, ball, true)) return;
+          sentHistorical = true;
+        }
+
+        const buffered = session.liveBuffer.splice(0, session.liveBuffer.length);
+        const balls = buffered.filter((event): event is BallEventPayload => event.type === 'ball')
+          .sort((a, b) => a.seq - b.seq);
+        const otherEvents = buffered.filter((event) => event.type !== 'ball');
+        for (const ball of balls) {
+          if (ball.seq <= session.lastSentSeq) continue;
+          if (ball.seq !== session.lastSentSeq + 1) {
+            session.liveBuffer.push(ball);
+            continue;
+          }
+          if (!this.sendEvent(session, ball, false)) return;
+        }
+        for (const event of otherEvents) {
+          if (!this.sendEvent(session, event, false)) return;
+        }
+
+        if (session.liveBuffer.length === 0) {
+          session.state = 'LIVE';
+          return;
+        }
+        if (!sentHistorical && balls.every((ball) => ball.seq <= session.lastSentSeq)) {
+          this.safeClose(session.ws, 1011, 'Delivery gap; reconnect to replay from PostgreSQL');
+          this.removeSession(session);
+          return;
+        }
+      }
+    } catch (error) {
+      logger.error('ws_live_gap_recovery_error', {
+        matchId: session.matchId,
+        lastSeq: session.lastSentSeq,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      this.safeClose(session.ws, 1011, 'Delivery recovery failed; reconnect to replay');
+      this.removeSession(session);
     }
   }
 
@@ -440,6 +528,10 @@ export class MatchWebSocketHub {
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
+    }
+    if (this.catchupTimer) {
+      clearInterval(this.catchupTimer);
+      this.catchupTimer = null;
     }
 
     for (const unsubscribe of this.roomUnsubscribers.values()) {

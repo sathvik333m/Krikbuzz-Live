@@ -1,6 +1,6 @@
 # Krikbuzz Live — System Architecture Blueprint
 
-> **Phase 0 Deliverable** — Engineering blueprint only. No application code is implemented in this phase.
+> Architecture reference. This document began as the Phase 0 blueprint and now includes implementation notes through Phase 12. Check the phase status and evidence below before treating an aspirational diagram as implemented behavior.
 >
 > Source of truth: [AGENTS.md](file:///a:/Backend_practice/Krikbuzz-Live/AGENTS.md) and the Krikbuzz Live API contract.
 
@@ -18,7 +18,7 @@ Krikbuzz Live is designed as a **modular monolith** with cleanly separated `fron
 
 ### Non-Negotiable Principles
 
-1. **PostgreSQL is the source of truth.** Redis is used strictly for Pub/Sub fan-out, short-lived caching, simulator leader locking, and distributed rate limiting.
+1. **PostgreSQL is the source of truth.** Redis is used for Pub/Sub fan-out and simulator leader locking. Redis-backed caching and distributed rate limiting are not implemented.
 2. **Persist before broadcast.** A delivery is committed to PostgreSQL (with its unique monotonic `seq`) *before* being published to Redis Pub/Sub or pushed over WebSockets.
 3. **Deterministic scoring.** The cricket match engine is a pure TypeScript module with zero I/O, zero randomness, and zero AI involvement. AI-generated text is never used for runs, wickets, overs, run rates, or leaderboards.
 4. **AI never blocks the live feed.** Commentary generation, innings summaries, and chat moderation execute asynchronously after the authoritative write commits.
@@ -68,7 +68,7 @@ flowchart TB
 
     subgraph Data["Data & Messaging Layer"]
         PG[("PostgreSQL\n(Source of Truth via Prisma)")]
-        Redis[("Redis\n(Pub/Sub, Cache, Rate Limit, Lock)")]
+        Redis[("Redis\n(Pub/Sub, Simulator Lease)")]
     end
 
     Gemini["Gemini API\n(External LLM)"]
@@ -84,9 +84,7 @@ flowchart TB
     WSHub -->|Historical replay| PG
 
     PubSub <--> Redis
-    MW -->|Rate limit| Redis
     Sim -->|Leader lock| Redis
-    API -->|Cache read/invalidate| Redis
 
     AISvc -->|HTTPS with timeout| Gemini
 ```
@@ -487,10 +485,20 @@ The right rail reuses the existing authenticated over prediction and fan chat co
 
 The API response does not provide a real-world schedule, match date, headshots, partnership, or a fall-of-wickets list, so the frontend does not invent those fields. There is no configured Playwright suite in the repository; Phase 10 verification covers static analysis and production build, with browser journey automation still outstanding.
 
-## Phase 11 Deployment Readiness Findings
+## Phase 12 Distributed Runtime
 
-The earlier diagrams describe the intended scalable architecture. At the end of Phase 11, event delivery and simulator ownership are still process-local: each backend process starts its own demo simulator, and its WebSocket hub subscribes to an in-process event bus. Redis is currently an optional rate-limit store; Redis Pub/Sub fan-out and a distributed simulator leader lock are not implemented. Render must run exactly one backend instance until Phase 12 adds those coordination paths.
+The backend keeps a process-local event bus for immediate local WebSocket delivery. `RedisEventBridge` publishes each locally committed event once to `krikbuzz:match-events:v1`; every backend has an independent Redis subscriber and republishes remote events only into its local bus. Remote events are not sent back to Redis, avoiding echo loops. Redis disconnection is logged and clients retain PostgreSQL replay as the recovery source.
 
-The HTTP server binds to Render's `PORT` on `0.0.0.0`. `CORS_ORIGIN` is the exact HTTP and browser WebSocket origin allowlist. Native clients with no `Origin` header remain supported. `GET /api/health` checks PostgreSQL and returns `503` when the database is unavailable.
+Ball payloads retain their database-assigned per-match `seq`. The WebSocket hub subscribes and buffers before replay on connect, ignores duplicate sequence numbers, detects a gap in live traffic, and fills it from PostgreSQL before resuming. Each active room also performs a 500 ms PostgreSQL catch-up read, which repairs events lost while Pub/Sub was disconnected. This is a bounded-scope reliability strategy for current match volumes; polling every active room across many backend instances increases database read load.
 
-For Render service commands, build variables, initial migration and seed, and the single-instance restriction, follow [DEPLOYMENT.md](DEPLOYMENT.md). Redis Pub/Sub, distributed simulator leadership, and multi-instance event fan-out remain Phase 12 work.
+The demo simulator uses a Redis lease at `krikbuzz:simulator:demo:leader`, with a unique owner token, compare-and-renew, a 10 second expiry, and compare-and-delete on stop. Only a process that holds the lease performs a tick. A Redis outage causes production simulator ticks to fail closed; after Redis returns, the lease can be reacquired. The lease is not a fencing token: an unusually long paused process could outlive its lease, so this is not equivalent to a database-fenced scheduler under arbitrary process pauses.
+
+Render's free API service remains one instance; use a paid plan and multiple configured instances to exercise horizontal scaling there. Render Key Value free is volatile, so it is coordination transport only. PostgreSQL remains authoritative for matches, deliveries, predictions, chat, and AI outputs. A 50-client/two-backend Redis test is opt-in with `REDIS_TEST_URL`; it was not executed in the Phase 12 workspace because Docker's engine pipe and local PostgreSQL were unavailable.
+
+The root `render.yaml` declares PostgreSQL, Redis-compatible Key Value, API and static frontend services, same-region configuration, API health path, API/WebSocket URLs and exact CORS origin. It has not been applied to Render as part of this phase. Follow [DEPLOYMENT.md](DEPLOYMENT.md) and verify the current service hostnames before syncing it.
+
+## Production Verification Status
+
+The HTTP server continues to bind Render's `PORT` on `0.0.0.0`; `CORS_ORIGIN` is the exact HTTP and browser WebSocket origin allowlist. `GET /api/health` checks PostgreSQL and returns `503` if the database is unavailable. Graceful shutdown closes the WebSocket hub, bridge, Redis and Prisma connections. Structured request/application logs are emitted to stdout/stderr.
+
+The REST/WebSocket contract is unchanged; see [API_SPEC.md](API_SPEC.md). Production incognito login, live Render WebSocket behavior, Gemini use, and a true 2-process/50-client run remain unverified. The complete evidence list is in [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md).

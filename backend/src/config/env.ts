@@ -41,6 +41,13 @@ const envSchema = z
           message: 'DATABASE_URL is required in production',
         });
       }
+      if (!data.REDIS_URL) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['REDIS_URL'],
+          message: 'REDIS_URL is required in production for event fan-out and simulator leadership',
+        });
+      }
       if (!data.JWT_SECRET || data.JWT_SECRET.length < 32) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

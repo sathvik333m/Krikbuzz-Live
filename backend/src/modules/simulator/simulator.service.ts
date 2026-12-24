@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { MatchStatus } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
+import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
+import { getRedisClient } from '../../db/redis.js';
 import {
   advanceMatchLifecycle,
   recordDelivery,
@@ -25,6 +28,11 @@ export interface DemoSimulatorOptions {
 }
 
 export class DemoSimulator {
+  private static readonly lockKey = 'krikbuzz:simulator:demo:leader';
+  private static readonly lockTtlMs = 10_000;
+  private static readonly renewScript = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end";
+  private static readonly releaseScript = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+
   private readonly matchId: string;
   private readonly intervalMs: number;
   private readonly outcomeGenerator: OutcomeGenerator;
@@ -38,6 +46,8 @@ export class DemoSimulator {
   private ticksExecuted = 0;
   private lastTickAt: string | null = null;
   private lastError: string | null = null;
+  private readonly leaderToken = randomUUID();
+  private isLeader = false;
 
   constructor(options: DemoSimulatorOptions = {}) {
     this.matchId = options.matchId ?? 'demo';
@@ -100,6 +110,7 @@ export class DemoSimulator {
     }
     this.running = false;
     this.pauseTicksRemaining = 0;
+    void this.releaseLeadership();
 
     logger.info('simulator_stopped', { matchId: this.matchId });
     return true;
@@ -112,6 +123,7 @@ export class DemoSimulator {
     this.inFlight = true;
 
     try {
+      if (!(await this.acquireOrRenewLeadership())) return;
       const match = await prisma.match.findUnique({
         where: { id: this.matchId },
         select: { id: true, status: true, isDemo: true },
@@ -171,6 +183,58 @@ export class DemoSimulator {
       });
     } finally {
       this.inFlight = false;
+    }
+  }
+
+  private async acquireOrRenewLeadership(): Promise<boolean> {
+    if (!env.REDIS_URL || env.NODE_ENV === 'test') return true;
+    const redis = getRedisClient();
+    if (!redis) return false;
+
+    try {
+      if (this.isLeader) {
+        const renewed = await redis.eval(
+          DemoSimulator.renewScript,
+          1,
+          DemoSimulator.lockKey,
+          this.leaderToken,
+          String(DemoSimulator.lockTtlMs),
+        );
+        if (renewed === 1) return true;
+        this.isLeader = false;
+      }
+
+      const result = await redis.set(
+        DemoSimulator.lockKey,
+        this.leaderToken,
+        'PX',
+        DemoSimulator.lockTtlMs,
+        'NX',
+      );
+      this.isLeader = result === 'OK';
+      return this.isLeader;
+    } catch (error) {
+      this.isLeader = false;
+      logger.warn('simulator_leadership_unavailable', {
+        matchId: this.matchId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return false;
+    }
+  }
+
+  private async releaseLeadership(): Promise<void> {
+    if (!this.isLeader) return;
+    this.isLeader = false;
+    const redis = getRedisClient();
+    if (!redis) return;
+    try {
+      await redis.eval(DemoSimulator.releaseScript, 1, DemoSimulator.lockKey, this.leaderToken);
+    } catch (error) {
+      logger.warn('simulator_leadership_release_failed', {
+        matchId: this.matchId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }

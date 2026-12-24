@@ -6,10 +6,13 @@ import { prisma } from './db/prisma.js';
 import { disconnectRedis } from './db/redis.js';
 import { demoSimulator } from './modules/simulator/simulator.service.js';
 import { MatchWebSocketHub } from './modules/realtime/ws-hub.js';
+import { RedisEventBridge } from './modules/realtime/redis-event-bridge.js';
 
 const app = createApp();
 const server = http.createServer(app);
 const wsHub = new MatchWebSocketHub(server);
+const redisEventBridge = env.REDIS_URL ? new RedisEventBridge() : null;
+if (redisEventBridge) void redisEventBridge.start();
 
 server.listen(env.PORT, '0.0.0.0', () => {
   logger.info('server_started', {
@@ -44,7 +47,7 @@ function shutdown(signal: NodeJS.Signals): void {
   void wsHub.close().finally(() => {
     server.close((err) => {
       clearTimeout(forceExitTimer);
-      void Promise.allSettled([prisma.$disconnect(), disconnectRedis()]).finally(() => {
+      void Promise.allSettled([redisEventBridge?.close(), prisma.$disconnect(), disconnectRedis()]).finally(() => {
         if (err) {
           logger.error('shutdown_error', { error: err.message });
           process.exit(1);

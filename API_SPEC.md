@@ -448,3 +448,11 @@ Every delivery message **must** include `type: "ball"` and increasing integer `s
 | `4004` | Unknown `matchId` | Show match not found state |
 | `4008` | Slow consumer / backpressure exceeded | Reconnect with backoff using `?since=<lastSeq>` |
 | `1006` / network | Unexpected drop | Reconnect with exponential backoff + jitter using `?since=<lastSeq>` |
+
+### Distributed Delivery Notes (Phase 12; contract unchanged)
+
+- PostgreSQL commits each delivery and its increasing per-match sequence before the event is published.
+- Each backend publishes local events to the shared Redis channel `krikbuzz:match-events:v1`; remote events are delivered to that instance's local WebSocket hub and are not republished.
+- Redis Pub/Sub is transient. PostgreSQL remains the source of truth; reconnect replay, live-gap recovery, and a 500 ms active-room catch-up read recover missed ball events.
+- Ball sequence order is enforced per WebSocket client. A gap is filled from persisted rows before the session returns to live delivery.
+- Redis owns a short simulator leader lease. No public REST or WebSocket payload fields were changed for Phase 12.

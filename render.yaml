@@ -6,6 +6,12 @@ databases:
     region: oregon
 
 services:
+  - type: keyvalue
+    name: krikbuzz-live-redis
+    plan: free
+    region: oregon
+    maxmemoryPolicy: allkeys-lru
+
   - type: web
     name: krikbuzz-live-api
     runtime: node
@@ -22,6 +28,11 @@ services:
       - key: DATABASE_URL
         fromDatabase:
           name: krikbuzz-live-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: krikbuzz-live-redis
+          type: keyvalue
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
