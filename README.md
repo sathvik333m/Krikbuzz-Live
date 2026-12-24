@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 12 distributed fan-out and simulator leadership are implemented in code. Phase 12 verification is incomplete: Docker is unavailable in the current environment, the PostgreSQL-backed suite could not run, and the opt-in Redis/two-hub/50-client integration test was skipped. Do not treat the distributed or public deployment requirements as verified until the checklist in [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md) is completed.
+> **Current status:** Phase 12 distributed fan-out and simulator leadership are implemented. Local migrations and seeding completed; backend and frontend builds, backend typecheck and lint passed. The Redis two-hub/50-client test passed (500 ordered deliveries; avg 3.05 ms, p95 7 ms, max 8 ms). Full suite was 70/71 because Gemini returned HTTP 429 and one AI test timed out. Two actual backend processes and public deployment still need verification; see [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md).
 
 The synthetic India vs Australia demo uses a recent India T20I XI and Australia’s 21 November 2026 T20I XI. These are representative real players and roles, not a claim that this exact India vs Australia match took place. Batting positions and the bowling rotation are seeded explicitly so bowlers do not open the batting and specialist bowlers get the death-over slots. The XI references are the [BCCI India vs West Indies T20I match card](https://www.bcci.tv/matches/237261/india-vs-west-indies) and [Cricket Australia’s Australia vs England T20I report](https://www.cricket.com.au/news/4612345/australia-england-first-t20i-report-video-highlights-mcg-melbourne).
 
@@ -153,8 +153,8 @@ For an existing production database, use `npm run db:deploy` to apply checked-in
 ## Feature Completion and Known Limitations
 
 - Core REST and WebSocket contracts remain documented in [API_SPEC.md](API_SPEC.md).
-- Redis Pub/Sub, simulator lease, and PostgreSQL WebSocket catch-up are implemented; the live Redis two-instance/50-client integration run is pending because Docker/Redis was unavailable during this verification.
-- Full PostgreSQL-backed tests are pending because the local database was unavailable at `localhost:5432`.
+- Redis Pub/Sub, simulator lease, and PostgreSQL WebSocket catch-up are implemented. The 50-client Redis test passed across two hubs in one process; separate backend processes and Redis disconnect/failover still need verification.
+- Local migrations and seed completed; the full suite has one Gemini 429/timeout failure.
 - Incognito authentication and production WebSocket behavior were not re-verified in this environment.
 - The public demo is synthetic, not a real-world live sports data feed.
 - Free Render Postgres expires after 30 days; free Redis-compatible Key Value is in-memory; free web instances may sleep. A paid multi-instance API configuration is required to run multiple backends on Render.

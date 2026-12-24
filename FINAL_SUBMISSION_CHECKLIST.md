@@ -6,17 +6,16 @@ Status as of 2026-12-24. A checked item has evidence from this workspace; unchec
 
 - [x] `render.yaml` parses as YAML and preserves the documented REST/WebSocket paths.
 - [x] Backend TypeScript check and ESLint passed during Phase 12 implementation.
-- [ ] Full backend test suite passes against a running PostgreSQL database. Backend and frontend production builds passed; the full test command had 26 passing, 6 failing, and 39 skipped tests because localhost PostgreSQL was unavailable (7 test files failed or errored; 2 passed; 1 Redis integration file skipped).
-- [ ] Prisma fresh-database migration and seed verified in a disposable PostgreSQL instance.
+- [ ] Full backend test suite passes. With local PostgreSQL and Redis running, 70 tests passed and 1 AI test failed because Gemini returned HTTP 429 and the test timed out at 5 seconds. Backend and frontend production builds, backend typecheck and lint passed.
+- [x] Existing local PostgreSQL migrations applied (`No pending migrations`) and the seed completed. A disposable fresh-database migration remains unverified.
 
 ## Redis and distributed delivery
 
 - [x] Redis Pub/Sub bridge implemented with separate publisher/subscriber clients, source tags to avoid echo, reconnect subscription handling, and graceful close.
 - [x] Redis simulator leader lease implemented; production startup requires `REDIS_URL` and Redis failure prevents a process from ticking.
 - [x] WebSocket live-gap recovery reads PostgreSQL; active rooms run a 500 ms catch-up query.
-- [x] Opt-in integration test defined for two isolated hubs and 50 clients: `backend/tests/redis-event-bridge.integration.test.ts` (`REDIS_TEST_URL`).
-- [ ] Run that integration test against a live Redis-compatible service; record measured delivery latency and assert no missing/duplicate sequences.
-- [ ] Run two actual backend processes against the same PostgreSQL and Redis, with 50 clients split between them.
+- [x] Redis integration test passed against local Docker Redis: two independent WebSocket hubs, 50 clients split evenly, 10 balls each (500 deliveries), ordered sequence with no duplicates or gaps. Measured average 3.05 ms, p95 7 ms, max 8 ms.
+- [ ] Run two actual backend OS processes against the same PostgreSQL and Redis, with 50 clients split between them. The passing integration test uses two independent hubs in one test process.
 - [ ] Exercise Redis disconnect/reconnect and verify client replay plus simulator leader failover.
 
 ## Hosting and browser evaluation
@@ -47,8 +46,8 @@ Status as of 2026-12-24. A checked item has evidence from this workspace; unchec
 
 ## Current blockers and limitations
 
-- Docker engine was unavailable in this workspace (`docker compose ps` could not connect to the Docker Desktop Linux engine pipe).
-- Local PostgreSQL was unavailable at `localhost:5432`; `npm test` therefore reported database-backed failures. Existing unit/WebSocket tests did run, including the local 60-client test (reported average 6.79 ms, p95 11 ms, max 12 ms; this is not a Redis/two-instance result).
-- The Redis integration test was skipped because `REDIS_TEST_URL` was not provided.
+- Docker PostgreSQL and Redis are running and healthy.
+- The Redis integration run verified two hubs in one process, not two backend OS processes.
+- The full suite's single remaining failure is provider dependent: Gemini returned HTTP 429 and the AI test timed out at 5 seconds.
 - No deployment, Git push, incognito browser session, or Gemini provider call was performed for this phase.
 - Free Render web services do not provide the multi-instance deployment needed for public horizontal-scaling verification; the code is coordination-ready, but public 2-instance proof requires a suitable paid plan.

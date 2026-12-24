@@ -28,6 +28,7 @@ export class RedisEventBridge {
   private readonly unsubscribeLocal: () => void;
   private closed = false;
   private subscriptionActive = false;
+  private subscriptionPromise: Promise<void> | null = null;
 
   constructor(
     private readonly bus: MatchEventBus = matchEventBus,
@@ -60,20 +61,34 @@ export class RedisEventBridge {
   }
 
   public async start(): Promise<void> {
-    await this.ensureSubscription();
+    try {
+      await Promise.all([this.publisher.connect(), this.subscriber.connect()]);
+      await this.ensureSubscription();
+    } catch (error) {
+      logger.warn('redis_event_bridge_start_failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   private readonly ensureSubscription = async (): Promise<void> => {
     if (this.closed || this.subscriptionActive) return;
-    try {
-      await this.subscriber.subscribe(CHANNEL);
-      this.subscriptionActive = true;
-      logger.info('redis_event_bridge_subscribed', { channel: CHANNEL });
-    } catch (error) {
-      logger.warn('redis_event_bridge_subscribe_failed', {
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+    if (this.subscriptionPromise) return this.subscriptionPromise;
+    this.subscriptionPromise = (async () => {
+      try {
+        if (this.subscriber.status !== 'ready') return;
+        await this.subscriber.subscribe(CHANNEL);
+        this.subscriptionActive = true;
+        logger.info('redis_event_bridge_subscribed', { channel: CHANNEL });
+      } catch (error) {
+        logger.warn('redis_event_bridge_subscribe_failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      } finally {
+        this.subscriptionPromise = null;
+      }
+    })();
+    return this.subscriptionPromise;
   };
 
   public isReady(): boolean {

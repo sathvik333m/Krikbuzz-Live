@@ -90,6 +90,13 @@ integration('RedisEventBridge across independent backend hubs', () => {
     }
 
     for (const sequence of received) expect(sequence).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const orderedLatencies = [...latencies].sort((a, b) => a - b);
+    const percentile = (value: number): number => orderedLatencies[Math.ceil(value * orderedLatencies.length) - 1] ?? 0;
+    console.log(
+      `[Redis 50-client benchmark] samples=${orderedLatencies.length} ` +
+      `avg=${(orderedLatencies.reduce((sum, latency) => sum + latency, 0) / orderedLatencies.length).toFixed(2)}ms ` +
+      `p95=${percentile(0.95)}ms max=${orderedLatencies.at(-1) ?? 0}ms`,
+    );
     expect(Math.max(...latencies)).toBeLessThan(1000);
     for (const socket of sockets) socket.close();
   }, 20_000);
