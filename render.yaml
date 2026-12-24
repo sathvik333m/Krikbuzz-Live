@@ -10,6 +10,7 @@ services:
     name: krikbuzz-live-redis
     plan: free
     region: oregon
+    ipAllowList: []
     maxmemoryPolicy: allkeys-lru
 
   - type: web
