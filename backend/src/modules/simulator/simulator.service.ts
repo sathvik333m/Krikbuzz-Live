@@ -28,7 +28,6 @@ export interface DemoSimulatorOptions {
 }
 
 export class DemoSimulator {
-  private static readonly lockKey = 'krikbuzz:simulator:demo:leader';
   private static readonly lockTtlMs = 10_000;
   private static readonly renewScript = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end";
   private static readonly releaseScript = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
@@ -48,6 +47,10 @@ export class DemoSimulator {
   private lastError: string | null = null;
   private readonly leaderToken = randomUUID();
   private isLeader = false;
+
+  private get lockKey(): string {
+    return `krikbuzz:simulator:${this.matchId}:leader`;
+  }
 
   constructor(options: DemoSimulatorOptions = {}) {
     this.matchId = options.matchId ?? 'demo';
@@ -192,11 +195,16 @@ export class DemoSimulator {
     if (!redis) return false;
 
     try {
+      // The shared Redis client is lazy so servers can boot while Redis recovers.
+      // Establish the first connection before issuing a command with offline queuing disabled.
+      if (redis.status === 'wait') await redis.connect();
+      if (redis.status !== 'ready') return false;
+
       if (this.isLeader) {
         const renewed = await redis.eval(
           DemoSimulator.renewScript,
           1,
-          DemoSimulator.lockKey,
+          this.lockKey,
           this.leaderToken,
           String(DemoSimulator.lockTtlMs),
         );
@@ -205,7 +213,7 @@ export class DemoSimulator {
       }
 
       const result = await redis.set(
-        DemoSimulator.lockKey,
+        this.lockKey,
         this.leaderToken,
         'PX',
         DemoSimulator.lockTtlMs,
@@ -229,7 +237,7 @@ export class DemoSimulator {
     const redis = getRedisClient();
     if (!redis) return;
     try {
-      await redis.eval(DemoSimulator.releaseScript, 1, DemoSimulator.lockKey, this.leaderToken);
+      await redis.eval(DemoSimulator.releaseScript, 1, this.lockKey, this.leaderToken);
     } catch (error) {
       logger.warn('simulator_leadership_release_failed', {
         matchId: this.matchId,

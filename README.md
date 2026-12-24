@@ -2,7 +2,7 @@
 
 Real-time cricket match centre with AI-powered commentary, over predictions, fan chat, and match intelligence.
 
-> **Current status:** Phase 12 distributed fan-out and simulator leadership are implemented. Local migrations and seeding completed; backend and frontend builds, backend typecheck and lint passed. The Redis two-hub/50-client test passed (500 ordered deliveries; avg 3.05 ms, p95 7 ms, max 8 ms). Full suite was 70/71 because Gemini returned HTTP 429 and one AI test timed out. Two actual backend processes and public deployment still need verification; see [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md).
+> **Current status:** Phase 12 Redis fan-out passed with two actual backend processes and 50 clients (500 ordered deliveries; request-to-all-client-fan-out avg 37.78 ms, p95 61 ms, max 61 ms). Pub/Sub disconnect recovery, backend restart replay, and one-leader simulator ticks also passed locally. Local migrations and seeding completed; backend/frontend builds, typecheck and lint passed. The full suite was 70/71 because Gemini returned HTTP 429 and one AI test timed out. Public deployment/browser evaluation remains unverified; see [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md).
 
 The synthetic India vs Australia demo uses a recent India T20I XI and Australia’s 21 November 2026 T20I XI. These are representative real players and roles, not a claim that this exact India vs Australia match took place. Batting positions and the bowling rotation are seeded explicitly so bowlers do not open the batting and specialist bowlers get the death-over slots. The XI references are the [BCCI India vs West Indies T20I match card](https://www.bcci.tv/matches/237261/india-vs-west-indies) and [Cricket Australia’s Australia vs England T20I report](https://www.cricket.com.au/news/4612345/australia-england-first-t20i-report-video-highlights-mcg-melbourne).
 
@@ -148,12 +148,12 @@ For an existing production database, use `npm run db:deploy` to apply checked-in
 - Gemini may write commentary and innings summaries from persisted delivery/stat data and answer match questions from a database snapshot.
 - Gemini moderation checks fan chat. If moderation cannot complete, the API returns an explicit unavailable response; it does not silently claim moderation succeeded.
 - AI text does not calculate runs, wickets, over progression, prediction points, or leaderboard ranks.
-- Provider use requires `GEMINI_API_KEY`; no live Gemini behavior was verified during this Phase 12 environment check.
+- Provider use requires `GEMINI_API_KEY`; the Phase 12 suite reached Gemini but received HTTP 429, so a successful live provider response was not verified.
 
 ## Feature Completion and Known Limitations
 
 - Core REST and WebSocket contracts remain documented in [API_SPEC.md](API_SPEC.md).
-- Redis Pub/Sub, simulator lease, and PostgreSQL WebSocket catch-up are implemented. The 50-client Redis test passed across two hubs in one process; separate backend processes and Redis disconnect/failover still need verification.
+- Redis Pub/Sub, simulator lease, and PostgreSQL WebSocket catch-up are implemented and passed local two-process tests for 50 clients, Pub/Sub disconnect recovery, restart replay, and single simulator leadership.
 - Local migrations and seed completed; the full suite has one Gemini 429/timeout failure.
 - Incognito authentication and production WebSocket behavior were not re-verified in this environment.
 - The public demo is synthetic, not a real-world live sports data feed.

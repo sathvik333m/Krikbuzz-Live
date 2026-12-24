@@ -14,9 +14,10 @@ Status as of 2026-12-24. A checked item has evidence from this workspace; unchec
 - [x] Redis Pub/Sub bridge implemented with separate publisher/subscriber clients, source tags to avoid echo, reconnect subscription handling, and graceful close.
 - [x] Redis simulator leader lease implemented; production startup requires `REDIS_URL` and Redis failure prevents a process from ticking.
 - [x] WebSocket live-gap recovery reads PostgreSQL; active rooms run a 500 ms catch-up query.
-- [x] Redis integration test passed against local Docker Redis: two independent WebSocket hubs, 50 clients split evenly, 10 balls each (500 deliveries), ordered sequence with no duplicates or gaps. Measured average 3.05 ms, p95 7 ms, max 8 ms.
-- [ ] Run two actual backend OS processes against the same PostgreSQL and Redis, with 50 clients split between them. The passing integration test uses two independent hubs in one test process.
-- [ ] Exercise Redis disconnect/reconnect and verify client replay plus simulator leader failover.
+- [x] Redis integration test passed against local Docker Redis: 50 clients across two actual backend processes, ten persisted balls each (500 initial deliveries), ordered without gaps or duplicates. Request-to-all-client-fan-out latency: avg 37.78 ms, p95 61 ms, max 61 ms.
+- [x] Terminated both Redis Pub/Sub subscriber connections mid-match; PostgreSQL catch-up recovered the next ball to all clients in 66 ms, with no missing or duplicate sequence.
+- [x] Restarted one backend and reconnected 25 clients from `since=0`; all ten persisted balls replayed in order and the next live ball arrived once.
+- [x] Started two simulator worker processes concurrently against one match; exactly one tick was persisted. Lease key is scoped by match ID and initial Redis connection is awaited before acquiring leadership.
 
 ## Hosting and browser evaluation
 
@@ -47,7 +48,7 @@ Status as of 2026-12-24. A checked item has evidence from this workspace; unchec
 ## Current blockers and limitations
 
 - Docker PostgreSQL and Redis are running and healthy.
-- The Redis integration run verified two hubs in one process, not two backend OS processes.
+- Public Render deployment, hosting proxy behavior, and incognito browser evaluation remain unverified.
 - The full suite's single remaining failure is provider dependent: Gemini returned HTTP 429 and the AI test timed out at 5 seconds.
-- No deployment, Git push, incognito browser session, or Gemini provider call was performed for this phase.
+- No deployment, Git push, or incognito browser session was performed. A Gemini test request was attempted and returned HTTP 429.
 - Free Render web services do not provide the multi-instance deployment needed for public horizontal-scaling verification; the code is coordination-ready, but public 2-instance proof requires a suitable paid plan.
