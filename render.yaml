@@ -26,7 +26,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://krikbuzz-live-web-v4db.onrender.com
+        value: https://krikbuzz-live-web-ybro.onrender.com
       - key: ENABLE_DEMO_SIMULATOR
         value: "true"
       - key: DEMO_SIM_INTERVAL_MS
@@ -55,6 +55,6 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://krikbuzz-live-api-i899.onrender.com
+        value: https://krikbuzz-live-api-8d23.onrender.com
       - key: VITE_WS_URL
-        value: wss://krikbuzz-live-api-i899.onrender.com/ws
+        value: wss://krikbuzz-live-api-8d23.onrender.com/ws
