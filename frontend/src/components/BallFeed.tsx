@@ -12,6 +12,7 @@ interface BallFeedProps {
   onDelivery?: (ball: BallEvent) => void;
   visible?: boolean;
   edition?: number;
+  initialSince?: number;
 }
 
 interface SummaryItem {
@@ -75,17 +76,18 @@ function describeBallFact(ball: BallEvent): string {
   return `${matchup} — ${ball.batterRuns} run${ball.batterRuns === 1 ? '' : 's'}`;
 }
 
-export function BallFeed({ matchId, onDelivery, visible = true, edition }: BallFeedProps) {
+export function BallFeed({ matchId, onDelivery, visible = true, edition, initialSince = 0 }: BallFeedProps) {
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [commentaryBySeq, setCommentaryBySeq] = useState<Record<number, string>>({});
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
 
   const initialBallsQuery = useQuery({
-    queryKey: ['balls', matchId],
+    queryKey: ['balls', matchId, edition],
     queryFn: () =>
       apiRequest<{ matchId: string; since: number; lastSeq: number; balls: BallEvent[] }>(
-        `/api/matches/${encodeURIComponent(matchId)}/balls?since=0`,
+        `/api/matches/${encodeURIComponent(matchId)}/balls?since=0${edition === undefined ? '' : `&edition=${edition}`}`,
       ),
+    enabled: edition !== undefined,
   });
 
   const summariesQuery = useQuery({
@@ -120,7 +122,8 @@ export function BallFeed({ matchId, onDelivery, visible = true, edition }: BallF
   }, [summariesQuery.data]);
 
   useMatchSocket({
-    matchId,
+    matchId: initialBallsQuery.data ? matchId : null,
+    initialSince,
     onBall: useCallback((ball: BallEvent) => {
       setBalls((prev) => {
         if (prev.some((b) => b.seq === ball.seq)) return prev;

@@ -4,6 +4,8 @@ Real-time cricket match centre with AI-powered commentary, over predictions, fan
 
 > **Current status:** Phase 12 Redis fan-out passed with two actual backend processes and 50 clients (500 ordered deliveries; request-to-all-client-fan-out avg 37.78 ms, p95 61 ms, max 61 ms). Pub/Sub disconnect recovery, backend restart replay, and one-leader simulator ticks also passed locally. Local migrations and seeding completed; backend/frontend builds, typecheck and lint passed. The full suite was 70/71 because Gemini returned HTTP 429 and one AI test timed out. Public deployment/browser evaluation remains unverified; see [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md).
 
+The production concurrency investigation and follow-up changes are recorded in [CONCURRENCY_INVESTIGATION.md](CONCURRENCY_INVESTIGATION.md). Those fixes still need deployment and production verification.
+
 The synthetic India vs Australia demo uses a recent India T20I XI and Australia’s 21 November 2026 T20I XI. These are representative real players and roles, not a claim that this exact India vs Australia match took place. Batting positions and the bowling rotation are seeded explicitly so bowlers do not open the batting and specialist bowlers get the death-over slots. The XI references are the [BCCI India vs West Indies T20I match card](https://www.bcci.tv/matches/237261/india-vs-west-indies) and [Cricket Australia’s Australia vs England T20I report](https://www.cricket.com.au/news/4612345/australia-england-first-t20i-report-video-highlights-mcg-melbourne).
 
 ## Project Structure
@@ -153,6 +155,7 @@ For an existing production database, use `npm run db:deploy` to apply checked-in
 ## Feature Completion and Known Limitations
 
 - Core REST and WebSocket contracts remain documented in [API_SPEC.md](API_SPEC.md).
+- Same-match WebSocket joins now coalesce validation, use bounded internal replay, and suppress duplicate catch-up buffers; browser ball and chat consumers share one connection.
 - Redis Pub/Sub, simulator lease, and PostgreSQL WebSocket catch-up are implemented and passed local two-process tests for 50 clients, Pub/Sub disconnect recovery, restart replay, and single simulator leadership.
 - Local migrations and seed completed; the full suite has one Gemini 429/timeout failure.
 - Incognito authentication and production WebSocket behavior were not re-verified in this environment.

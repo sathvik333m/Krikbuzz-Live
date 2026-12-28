@@ -4,7 +4,7 @@ import WebSocket, { WebSocketServer } from 'ws';
 import { env } from '../../config/env.js';
 import { prisma } from '../../db/prisma.js';
 import { logger } from '../../config/logger.js';
-import { getMatchBallsSince } from '../matches/matches.service.js';
+import { getMatchBallReplayBatch } from '../matches/matches.service.js';
 import { matchEventBus } from './event-bus.js';
 import type { BallEventPayload, MatchDomainEvent, MatchEventBus } from './event-bus.js';
 
@@ -86,6 +86,8 @@ export class MatchWebSocketHub {
 
   private readonly rooms = new Map<string, Set<ClientSession>>();
   private readonly roomUnsubscribers = new Map<string, () => void>();
+  private readonly catchupInFlight = new Set<string>();
+  private readonly matchExistsCache = new Map<string, { expiresAt: number; pending: Promise<boolean> }>();
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private catchupTimer: NodeJS.Timeout | null = null;
   private closed = false;
@@ -101,10 +103,7 @@ export class MatchWebSocketHub {
 
     this.fetchBallsSince =
       options.fetchBallsSince ??
-      (async (matchId, since) => {
-        const res = await getMatchBallsSince(matchId, since);
-        return res.balls;
-      });
+      ((matchId, since) => getMatchBallReplayBatch(matchId, since, this.replayBatchSize));
 
     this.checkMatchExists =
       options.checkMatchExists ??
@@ -178,9 +177,11 @@ export class MatchWebSocketHub {
   private startCatchup(): void {
     this.catchupTimer = setInterval(() => {
       for (const [matchId, room] of this.rooms) {
+        if (this.catchupInFlight.has(matchId)) continue;
         const active = [...room].filter((session) => session.state !== 'CLOSED');
         if (active.length === 0) continue;
         const cursor = Math.min(...active.map((session) => session.lastSentSeq));
+        this.catchupInFlight.add(matchId);
         void this.fetchBallsSince(matchId, cursor).then((balls) => {
           for (const ball of [...balls].sort((a, b) => a.seq - b.seq)) {
             this.broadcastToRoom(matchId, ball);
@@ -190,6 +191,8 @@ export class MatchWebSocketHub {
             matchId,
             error: error instanceof Error ? error.message : String(error),
           });
+        }).finally(() => {
+          this.catchupInFlight.delete(matchId);
         });
       }
     }, this.catchupIntervalMs);
@@ -314,6 +317,10 @@ export class MatchWebSocketHub {
       }
 
       if (session.state === 'BUFFERING') {
+        if (event.type === 'ball' && (
+          event.seq <= session.lastSentSeq ||
+          session.liveBuffer.some((queued) => queued.type === 'ball' && queued.seq === event.seq)
+        )) continue;
         if (session.liveBuffer.length >= this.maxBufferSize) {
           logger.warn('ws_buffer_overflow_evicted', {
             matchId: session.matchId,
@@ -332,6 +339,28 @@ export class MatchWebSocketHub {
       }
 
       this.sendEvent(session, event, false);
+    }
+  }
+
+  private async matchExists(matchId: string): Promise<boolean> {
+    const now = Date.now();
+    const cached = this.matchExistsCache.get(matchId);
+    if (cached && cached.expiresAt > now) return cached.pending;
+
+    const entry: { expiresAt: number; pending: Promise<boolean> } = {
+      expiresAt: Number.POSITIVE_INFINITY,
+      pending: Promise.resolve(false),
+    };
+    const pending = this.checkMatchExists(matchId);
+    entry.pending = pending;
+    this.matchExistsCache.set(matchId, entry);
+    try {
+      const exists = await pending;
+      entry.expiresAt = Date.now() + 5_000;
+      return exists;
+    } catch (error) {
+      if (this.matchExistsCache.get(matchId) === entry) this.matchExistsCache.delete(matchId);
+      throw error;
     }
   }
 
@@ -410,7 +439,7 @@ export class MatchWebSocketHub {
 
     let exists = false;
     try {
-      exists = await this.checkMatchExists(matchId);
+      exists = await this.matchExists(matchId);
     } catch (err) {
       logger.error('ws_match_check_error', {
         matchId,

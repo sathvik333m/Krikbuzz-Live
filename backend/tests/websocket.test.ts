@@ -197,6 +197,49 @@ describe('MatchWebSocketHub (native ws)', () => {
     cOther.close();
   });
 
+  it('coalesces same-match existence checks and deduplicates catch-up while multiple clients replay', async () => {
+    let releaseReplay!: () => void;
+    const replayGate = new Promise<BallEventPayload[]>((resolve) => {
+      releaseReplay = () => resolve([]);
+    });
+    let existenceChecks = 0;
+    let replayCalls = 0;
+    const harness = await createTestHub({
+      catchupIntervalMs: 10,
+      maxBufferSize: 1,
+      checkMatchExists: async () => {
+        existenceChecks += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return true;
+      },
+      fetchBallsSince: async () => {
+        replayCalls += 1;
+        if (replayCalls <= 2) return replayGate;
+        return [makeBall('demo', 1)];
+      },
+    });
+    harnesses.push(harness);
+
+    const clients = [
+      new WebSocket(harness.url('?matchId=demo&since=0')),
+      new WebSocket(harness.url('?matchId=demo&since=0')),
+    ];
+    const received = clients.map(() => [] as WsOutgoingBall[]);
+    clients.forEach((client, index) => client.on('message', (data) => {
+      received[index]!.push(JSON.parse(data.toString()) as WsOutgoingBall);
+    }));
+    await Promise.all(clients.map(waitForOpen));
+    await new Promise((resolve) => setTimeout(resolve, 75));
+    releaseReplay();
+    await Promise.all(received.map((events) => waitForCount(events, 1)));
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    expect(existenceChecks).toBe(1);
+    expect(received.map((events) => events.map((event) => event.seq))).toEqual([[1], [1]]);
+    expect(harness.hub.getRoomClientCount('demo')).toBe(2);
+    clients.forEach((client) => client.close());
+  });
+
   it('delivers approved chat events over the subscribed match WebSocket', async () => {
     const harness = await createTestHub({
       checkMatchExists: async () => true,

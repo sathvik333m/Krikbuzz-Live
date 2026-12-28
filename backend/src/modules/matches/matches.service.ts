@@ -406,6 +406,7 @@ export async function getMatchDetail(matchId: string) {
 export async function getMatchBallsSince(
   matchId: string,
   since: number,
+  edition?: number,
 ): Promise<BallsSinceResponse> {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
@@ -420,6 +421,7 @@ export async function getMatchBallsSince(
     where: {
       matchId,
       seq: { gt: since },
+        ...(edition === undefined ? {} : { edition }),
     },
     orderBy: { seq: 'asc' },
     include: {
@@ -466,6 +468,52 @@ export async function getMatchBallsSince(
     lastSeq: match.nextSeq,
     balls,
   };
+}
+
+/** Internal bounded replay page for WebSockets; the public since endpoint stays unchanged. */
+export async function getMatchBallReplayBatch(
+  matchId: string,
+  since: number,
+  take = 200,
+): Promise<BallEventPayload[]> {
+  const rows = await prisma.delivery.findMany({
+    where: { matchId, seq: { gt: since } },
+    orderBy: { seq: 'asc' },
+    take: Math.max(1, Math.min(200, take)),
+    include: {
+      batter: { select: { name: true } },
+      bowler: { select: { name: true } },
+      aiCommentary: { select: { content: true, status: true } },
+      innings: { select: { targetRuns: true } },
+    },
+  });
+
+  return rows.map((row) => mapDeliveryToEvent({
+    matchId: row.matchId,
+    edition: row.edition,
+    seq: row.seq,
+    inningsNumber: row.inningsNumber,
+    overNumber: row.overNumber,
+    ballInOver: row.ballInOver,
+    overDisplay: row.overDisplay,
+    isLegal: row.isLegal,
+    batterId: row.batterId,
+    bowlerId: row.bowlerId,
+    batterRuns: row.batterRuns,
+    extraType: row.extraType,
+    extraRuns: row.extraRuns,
+    totalRuns: row.totalRuns,
+    isWicket: row.isWicket,
+    dismissalType: row.dismissalType,
+    inningsRunsAfter: row.inningsRunsAfter,
+    inningsWicketsAfter: row.inningsWicketsAfter,
+    inningsLegalBallsAfter: row.inningsLegalBallsAfter,
+    createdAt: row.createdAt,
+    targetRuns: row.innings.targetRuns,
+    batterName: row.batter.name,
+    bowlerName: row.bowler.name,
+    commentary: row.aiCommentary?.status === 'COMPLETED' ? row.aiCommentary.content : null,
+  }));
 }
 
 interface LineupPlayer {
@@ -737,6 +785,19 @@ export async function recordDelivery(
   };
 
   try {
+    // Rosters are immutable for a match. Load them before taking the match row lock;
+    // the locked transaction only needs the current edition's mutable score state.
+    const rosterMatch = await prisma.match.findUnique({
+      where: { id: matchId },
+      select: {
+        teamAId: true,
+        teamBId: true,
+        teamA: { select: { id: true, code: true, players: true } },
+        teamB: { select: { id: true, code: true, players: true } },
+      },
+    });
+    if (!rosterMatch) throw new NotFoundError(`Match "${matchId}" not found`);
+
     txResult = await prisma.$transaction(async (tx) => {
       // Serialize concurrent writes to the same match without blocking other matches.
       await tx.$queryRaw`SELECT id FROM matches WHERE id = ${matchId} FOR UPDATE`;
@@ -744,14 +805,8 @@ export async function recordDelivery(
       const match = await tx.match.findUnique({
         where: { id: matchId },
         include: {
-          teamA: { include: { players: true } },
-          teamB: { include: { players: true } },
-          innings: {
-            include: {
-              battingStats: { orderBy: { battingOrder: 'asc' } },
-              bowlingStats: true,
-            },
-          },
+          teamA: { select: { code: true } },
+          teamB: { select: { code: true } },
         },
       });
 
@@ -766,27 +821,39 @@ export async function recordDelivery(
         );
       }
 
-      const activeInn = match.innings.find(
-        (inn) =>
-          inn.edition === match.edition && inn.inningsNumber === match.currentInningsNumber,
-      );
+      if (match.teamAId !== rosterMatch.teamAId || match.teamBId !== rosterMatch.teamBId) {
+        throw new ConflictError('Match teams changed while recording delivery', 'MATCH_TEAMS_CHANGED');
+      }
+      const activeInn = await tx.innings.findUnique({
+        where: {
+          matchId_edition_inningsNumber: {
+            matchId: match.id,
+            edition: match.edition,
+            inningsNumber: match.currentInningsNumber,
+          },
+        },
+        include: {
+          battingStats: { orderBy: { battingOrder: 'asc' } },
+          bowlingStats: true,
+        },
+      });
 
       if (!activeInn || activeInn.status !== InningsStatus.ACTIVE) {
         throw new ConflictError('No active innings available for this match', 'INNINGS_NOT_ACTIVE');
       }
 
       const playerNameMap = new Map<string, string>();
-      for (const p of match.teamA.players) playerNameMap.set(p.id, p.name);
-      for (const p of match.teamB.players) playerNameMap.set(p.id, p.name);
+      for (const p of rosterMatch.teamA.players) playerNameMap.set(p.id, p.name);
+      for (const p of rosterMatch.teamB.players) playerNameMap.set(p.id, p.name);
 
       const bowlingTeamPlayers =
         activeInn.bowlingTeamId === match.teamAId
-          ? match.teamA.players
-          : match.teamB.players;
+          ? rosterMatch.teamA.players
+          : rosterMatch.teamB.players;
       const battingTeamPlayers =
         activeInn.battingTeamId === match.teamAId
-          ? match.teamA.players
-          : match.teamB.players;
+          ? rosterMatch.teamA.players
+          : rosterMatch.teamB.players;
 
       const bowlingLineup = buildBowlingLineup(bowlingTeamPlayers);
       const battingLineup = buildBattingLineup(battingTeamPlayers);

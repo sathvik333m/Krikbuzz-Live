@@ -34,7 +34,7 @@ export async function getMatchBalls(req: Request, res: Response, next: NextFunct
   try {
     const { id } = req.params as MatchIdParams;
     const { since } = (req.validatedQuery ?? {}) as unknown as BallsQuery;
-    const result = await getMatchBallsSince(id, since ?? 0);
+    const result = await getMatchBallsSince(id, since ?? 0, (req.validatedQuery as BallsQuery).edition);
     res.status(200).json(result);
   } catch (err) {
     next(err);

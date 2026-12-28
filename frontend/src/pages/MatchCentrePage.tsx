@@ -55,6 +55,7 @@ interface MatchDetail {
   status: string;
   venue: string;
   edition: number;
+  lastSeq: number;
   currentInningsNumber: 1 | 2;
   targetRuns: number | null;
   resultSummary: string | null;
@@ -107,9 +108,11 @@ export function MatchCentrePage() {
     queryFn: () => apiRequest<MatchDetail>(`/api/matches/${encodeURIComponent(matchId)}`),
     refetchInterval: 15_000,
   });
+  const matchEdition = matchQuery.data?.edition;
   const ballsQuery = useQuery({
-    queryKey: ['balls', matchId],
-    queryFn: () => apiRequest<BallHistory>(`/api/matches/${encodeURIComponent(matchId)}/balls?since=0`),
+    queryKey: ['balls', matchId, matchEdition],
+    queryFn: () => apiRequest<BallHistory>(`/api/matches/${encodeURIComponent(matchId)}/balls?since=0&edition=${matchEdition}`),
+    enabled: matchEdition !== undefined,
   });
 
   const onDelivery = useCallback((ball: BallEvent) => {
@@ -129,7 +132,7 @@ export function MatchCentrePage() {
         }),
       };
     });
-    queryClient.setQueryData<BallHistory>(['balls', matchId], (history) => {
+    queryClient.setQueryData<BallHistory>(['balls', matchId, ball.edition], (history) => {
       if (!history || history.balls.some((item) => item.seq === ball.seq)) return history;
       return { ...history, lastSeq: Math.max(history.lastSeq, ball.seq), balls: [...history.balls, ball].sort((a, b) => a.seq - b.seq) };
     });
@@ -203,7 +206,7 @@ export function MatchCentrePage() {
           {tab === 'overview' && <Overview current={current} currentOver={currentOver} inningsBalls={currentInningsBalls} firstInningsBalls={firstInningsBalls} firstInningsTeamCode={firstInnings?.battingTeam.code ?? match.teamA.code} edition={match.edition} firstInningsColor={colorForTeam(firstInnings?.battingTeam.code)} accentColor={colorForTeam(current?.battingTeam.code)}/>}
           {tab === 'scorecard' && <Scorecard key={`${match.id}-${match.currentInningsNumber}`} innings={match.innings} currentInningsNumber={match.currentInningsNumber}/>}
         </div>
-        <div className={tab === 'commentary' ? 'mt-4' : undefined}><BallFeed matchId={matchId} edition={match.edition} onDelivery={onDelivery} visible={tab === 'commentary'}/></div>
+        <div className={tab === 'commentary' ? 'mt-4' : undefined}><BallFeed matchId={matchId} edition={match.edition} initialSince={match.lastSeq} onDelivery={onDelivery} visible={tab === 'commentary'}/></div>
       </section>
 
       <aside className="min-w-0 space-y-4 xl:sticky xl:top-20">
@@ -216,7 +219,7 @@ export function MatchCentrePage() {
             {engagement === 'chat' && <Badge variant="neutral">Live room</Badge>}
           </div>
           <div role="tabpanel" className={engagement === 'chat' ? 'p-2' : 'p-1'}>
-            {engagement === 'predict' && current ? <PredictionPanel matchId={matchId} currentInningsNumber={current.inningsNumber as 1|2} legalBalls={current.legalBalls} matchStatus={match.status}/> : engagement === 'predict' ? <EmptyState title="Predictions open at toss" description="Picks will appear when the match innings is live." className="py-10"/> : <ChatPanel matchId={matchId}/>}
+            {engagement === 'predict' && current ? <PredictionPanel matchId={matchId} currentInningsNumber={current.inningsNumber as 1|2} legalBalls={current.legalBalls} matchStatus={match.status}/> : engagement === 'predict' ? <EmptyState title="Predictions open at toss" description="Picks will appear when the match innings is live." className="py-10"/> : <ChatPanel matchId={matchId} initialSince={match.lastSeq}/>}
           </div>
         </Card>
 

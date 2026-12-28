@@ -155,6 +155,7 @@
 - **Auth:** Public
 - **Query Params:**
   - `since` (optional integer, default `0`, must be `>= 0`). Returns all deliveries with `seq > since` ordered strictly ascending.
+  - `edition` (optional positive integer). When provided, restricts the result to that match edition; `lastSeq` remains the match-wide cursor. Omit it for the original all-editions behavior.
 - **Response `200 OK`:**
   ```json
   {

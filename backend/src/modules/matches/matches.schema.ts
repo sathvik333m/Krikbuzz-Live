@@ -11,6 +11,10 @@ export const ballsQuerySchema = z.object({
       return val;
     }, z.coerce.number().int('since must be an integer').min(0, 'since must be >= 0'))
     .default(0),
+  edition: z.preprocess(
+    (value) => value === undefined || value === '' ? undefined : value,
+    z.coerce.number().int().positive().optional(),
+  ),
 });
 
 export const extraTypeSchema = z.enum(['NONE', 'WIDE', 'NO_BALL', 'BYE', 'LEG_BYE']);

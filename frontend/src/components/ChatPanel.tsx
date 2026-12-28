@@ -11,6 +11,7 @@ import { cn } from '../lib/cn';
 
 interface ChatPanelProps {
   matchId: string;
+  initialSince?: number;
 }
 
 function formatTime(iso: string): string {
@@ -21,7 +22,7 @@ function formatTime(iso: string): string {
   }
 }
 
-export function ChatPanel({ matchId }: ChatPanelProps) {
+export function ChatPanel({ matchId, initialSince = 0 }: ChatPanelProps) {
   const token = useAuthStore((s) => s.token);
   const currentUser = useAuthStore((s) => s.user);
 
@@ -66,6 +67,7 @@ export function ChatPanel({ matchId }: ChatPanelProps) {
 
   useMatchSocket({
     matchId,
+    initialSince,
     onChatMessage: useCallback(
       (msg: ChatMessageWsPayload) => {
         appendUnique([msg]);
